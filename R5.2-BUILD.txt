@@ -1,0 +1,84 @@
+Vice Air Radio R5.2   |   Windows x64   |   2026-12-27
+Modified by jon2281 and contributors. GPL-3.0-or-later. No warranty.
+
+This update changes how the radio responds to detected cutscenes and adds
+the optional Vodka Presence v5 bridge. It keeps Preview 1's Studio and After
+Hours content. The ASI alone is an upgrade for a working Preview 1 install.
+
+Source and credits
+------------------
+The full patch builds on Custom Radio 2.0.0 by kunaiss and contributors.
+https://github.com/kunaiss/GTA-6-Custom-Radio-Station/tree/18b6a8bb56175f7543440a0975bce0203790d281
+
+Thanks to mastersword64 for GTA6-FM, letilav0 for VISE, gcardoso93,
+MathGus, Switchbladd, dazacode, vise-trailer, Palmshift and the other
+upstream contributors. FruityMusic by hadobedo inspired the phone.
+Developed with OpenAI Codex.
+
+Keep the GPL license, notices and corresponding source with redistributed
+builds. See LICENSE and the component licenses in the source bundle.
+The radio-native UI uses GPL-3.0-or-later. The VISE SDK, ViceHook and
+phone-kit keep their MIT notices. The phone-kit notice is in vice_surface.hpp.
+MinHook and its dependencies retain their license notices. dr_mp3, dr_flac,
+dr_wav and stb_vorbis keep their original public domain or MIT terms.
+The Windows Rust crates windows-sys 0.61.2 and windows-link 0.2.1 share the
+MIT notice in LICENSE-Windows-RS.txt. Game content remains with its owners.
+
+Prepare the source
+------------------
+Use Git, CMake 3.24 or later, Visual Studio 2022 with the x64 C++ tools,
+the Windows SDK, stable Rust for x86_64-pc-windows-msvc and the VISE SDK.
+The tested headers came from VISE-Offline-Luau-0.1.0-windows-x64 and include
+vise_game.hpp, vise_story.hpp and vise/game_ui.hpp. Use a separate working
+directory. Place the patch there. Use this patch once on the pinned base.
+It includes the earlier R5.2 changes.
+
+git -c core.autocrlf=false clone https://github.com/kunaiss/GTA-6-Custom-Radio-Station.git upstream
+git -C upstream checkout --detach 18b6a8bb56175f7543440a0975bce0203790d281
+git -C upstream apply --check ../Custom-Radio-v2.0.0-to-Vice-Air-R5.2.patch.txt
+git -C upstream apply ../Custom-Radio-v2.0.0-to-Vice-Air-R5.2.patch.txt
+
+The release also includes a Radio folder with the modified source, CMake
+files, tests and dependencies. As an alternative to applying the patch,
+copy the contents of Radio over the clean pinned checkout. Both methods
+keep the upstream files src/custom-default.png and src/known_items.inc
+in place. Those two inputs come from the pinned upstream tree, along with
+optional upstream media test fixtures.
+
+Build and check
+---------------
+In PowerShell replace <VISE SDK> with the directory containing lib/cmake/VISE.
+
+cmake -S upstream -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=<VISE SDK>"
+cmake --build build --config Release --target gta6-custom-radio gta6cr_vise_abi vice_cutscene_test vice_presence_test
+.\build\Release\vice_cutscene_test.exe
+.\build\Release\vice_presence_test.exe
+.\build\Release\gta6cr_vise_abi.exe .\build\modules\Release\gta6-custom-radio.asi
+
+The two new checks use synthetic scenes and a simulated VISE host. The
+loader check reads the built ASI. They run offline with the game closed.
+For the optional menu and playback checks use fresh scratch directories.
+
+cmake --build build --config Release --target gta6cr_menu_integration gta6cr_playback_tests
+.\build\Release\gta6cr_menu_integration.exe .\menu-scratch
+.\build\Release\gta6cr_playback_tests.exe .\playback-scratch
+
+CMake defines VICE_LOCAL_PRESENCE for the plugin and menu integration
+test. The bridge only writes to an existing local companion mapping.
+The plugin itself does not send presence data to Discord.
+
+Verification
+------------
+The packaged ASI was built incrementally from Preview 1 with x64 MSVC
+14.44, SDK 10.0.26100, C++20, /O2 /MT /EHsc /permissive- /utf-8 and
+/DVICE_LOCAL_PRESENCE. Only the plugin translation unit changed. A repeat
+build in the same paths matched apart from linker timestamps. Different
+paths, toolchains and linker input order can change the resulting hash.
+Some inherited diagnostics still say R5.2p1. Identify the shipped plugin
+by its SHA-256 and the new "vice-air: cutscene hold on" and "off" entries.
+
+gta6-custom-radio.asi
+A3CC6FF9C2329DEE03325270064517ECDF7C59DBAEC87341DC21D2B867E73BB5
+
+Custom-Radio-v2.0.0-to-Vice-Air-R5.2.patch.txt
+106918B164920DA77FBB9B43B587E6256B24396B3DB10EFD7A5C0CC51877C07B
