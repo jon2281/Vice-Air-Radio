@@ -32,8 +32,8 @@ These are development goals. Account features depend on the player, user permiss
 
 ## Next listening checks
 
-- **Leonida pronunciation.** A listener using the optional Fennec pack reported an unnatural break between syllables. We are comparing how the Studio voices stress the syllables in "Leo ni da" in complete sentences. The separate Fennec recordings still need a listening check. R5.3 leaves the voice packs unchanged.
-- **Original pop host.** Audition a British presenter with short, dry observations about the drive, original jokes and space for the music. The voice and scripts are in development.
+- **Leonida pronunciation.** In a local test, 22 reporter clips and six Studio clips now say *lee-uh-NYE-duh*. The reporter can play while Fennec is selected. None of the 140 original Fennec scripts mention Leonida. We want a setting to hear both readings, choose one and restore the original. The R5.3 download keeps the original voices.
+- **DJ Nina.** We are testing a British guest presenter with 12 original Vice City breaks and four returns after the news. We are comparing the first takes with different pacing, pauses and microphone sound at matched loudness. Her recordings are still in local testing.
 - **Pause and resume.** Pause on foot beside a parked car for five seconds. Resume and check for silence, a repeated phrase or a sudden jump in volume.
 - **Calls and cutscenes.** Try skipped scenes, interrupted DJ lines, a manual pause and switching stations. Repeat on Spotify and extra stations. Check longer drives and saved mixes after a restart.
 - **Audio diagnostics.** Investigate opt-in peak counters that keep no audio. Compare partial refills with actual buffer underruns before changing the exterior mix.
