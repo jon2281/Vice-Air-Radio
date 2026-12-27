@@ -18,6 +18,18 @@ Timing counters cannot measure clipping at the speakers. The game does not label
 
 The full installer passed 24 offline checks covering a clean install, upgrades, settings preservation, rollback and damaged files. A separate fresh-PC listening test is still open. The [earlier cutscene test](https://github.com/jon2281/Vice-Air-Radio/blob/r5.2.1/docs/ROADMAP.md) covers a natural story scene. Normal mission driving can have music.
 
+## Favorites, playlists and shuffle
+
+**In R5.3** the heart adds a bookmark to **Saved on PC**. Up to three mixes can hold those bookmarks across restarts. Replay can seek a matching track that is already loaded. Playlist export opens searches. A heart in Vice Air does not confirm a like on a streaming account.
+
+**What we are working toward**
+
+1. **Play saved songs from the phone.** Open Favorites or a mix, choose a track or Play all, and move through the list in order or shuffle it locally. Support named playlists and remember the queue. Store the service and exact track ID or link where available. Ask for a match on older title-only bookmarks rather than choosing a different recording silently.
+2. **Connect likes to the right account.** Keep local saves available without signing in. Explore opt-in sync for Spotify and YouTube Music individually, confirm each change with the service and show a separate account status. A failed or unavailable account action should never erase a local heart.
+3. **Make shuffle reliable.** A listener reported that shuffle did not consistently match the selected player. Check source and account changes, external toggles and restarts. Keep a local queue's shuffle separate from the player's setting. Show the player's actual state when the app can confirm it.
+
+These are development goals. Account features depend on the player, user permissions and supported controls. [Current controls and limits](README.md#2--save-search-and-make-a-mix)
+
 ## Next listening checks
 
 - **Leonida pronunciation.** A listener using the optional Fennec pack reported an unnatural break between syllables. Our target is **lee-AH-nih-duh** with an open, stressed AH and a short ending. Audition it in complete sentences with each Studio voice and review the separate Fennec recordings. R5.3 leaves the voice packs unchanged.

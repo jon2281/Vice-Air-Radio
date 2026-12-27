@@ -66,6 +66,8 @@ Press **Down** on Now Playing to change themes. Press **Up** for Controls. Use U
 
 These lists contain bookmarks only. They don’t save audio, sync account Likes, search streaming catalogs inside the game or automatically play a whole mix. The local lists and HTML export contain your listening choices. Keep them private.
 
+[What we are working on for favorites, playlist playback and shuffle](ROADMAP.md#favorites-playlists-and-shuffle)
+
 ## Optional audio
 
 ### After Hours

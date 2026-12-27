@@ -37,9 +37,9 @@ For the exterior effect, switch **Follow car radio power** off and **Keep music 
 | Play or pause | A | Cross | K or Enter |
 | Previous / next | LB / RB | L1 / R1 | J / L |
 | Switch player | X | Square | I |
-| Save a track | D-pad Right | D-pad Right | Right or H |
+| Save on this PC | D-pad Right | D-pad Right | Right or H |
 
-[Phone guide and mixes](docs/README.md) · [Optional stations and voices](docs/README.md#optional-audio) · [Report a problem](https://github.com/jon2281/Vice-Air-Radio/issues/new)
+[Phone guide and mixes](docs/README.md) · [Likes, playlists and shuffle](docs/ROADMAP.md#favorites-playlists-and-shuffle) · [Optional stations and voices](docs/README.md#optional-audio) · [Report a problem](https://github.com/jon2281/Vice-Air-Radio/issues/new)
 
 ---
 
