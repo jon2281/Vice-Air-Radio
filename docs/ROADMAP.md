@@ -24,6 +24,18 @@ The plugin passed the VISE interface check, menu integration and all 17 offline 
 
 Keep reports spoiler-free. Include your build, player, whether the scene was skipped, and what you heard. Omit full logs, personal paths and track history.
 
+### 6M passenger audio
+
+**Reported during one multiplayer session.** Passengers in the same car said they heard the driver's Vice Air music coming from the vehicle radio. The mod sends audio to the local game's native radio buffer. We found no 6M audio sender in the radio plugin. We still need to learn whether another component relayed audio, synchronized a station or used a different route.
+
+To reproduce with consenting testers, use a short, original spoken test clip available only on the driver's PC. Disable voice chat, screen sharing, microphone monitoring and loopback on both sides. Use a second PC with no copy of the clip and record whether the passenger has Vice Air installed.
+
+1. Have the passenger identify the words without being told them in advance.
+2. Toggle the radio, change cars and compare listening inside and outside the car. Check whether the passenger's radio volume affects the sound.
+3. Repeat with the passenger plugin disabled if the server allows it. Report whether the clip was audible and whether it followed the vehicle.
+
+Include the client and server versions, plugin versions and the results. Leave out player names, private server addresses, recordings and account details. Support for music sharing across clients remains unconfirmed.
+
 ## R5.2 Preview 1 · Original After Hours preview
 
 [After Hours setup and listening test](../R5.2-preview1.md) · [Share feedback](https://github.com/jon2281/Vice-Air-Radio/issues/1)
