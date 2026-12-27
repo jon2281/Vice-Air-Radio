@@ -19,8 +19,8 @@ $sha = [Security.Cryptography.SHA256]::Create()
 try { $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
 finally { $sha.Dispose() }
 # Changing the distribution requires a review of the exact relative names and contents.
-if ($hash -ne 'CD6685917509297443595D1E3C9B482407055339E92894E0DE05B67E1B1005B4') {
-    throw "This is not the reviewed R5.2.1 payload. Digest $hash for $($lines.Count) files."
+if ($hash -ne '69771DA48394C2C4817804A5CB4D5615A1AAD2D1CF9125305D72D9DA59E2136C') {
+    throw "Unexpected R5.3 payload. Digest $hash for $($lines.Count) files."
 }
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('ViceAirBuild-' + [guid]::NewGuid().ToString('N'))
 $null = [IO.Directory]::CreateDirectory($scratch)

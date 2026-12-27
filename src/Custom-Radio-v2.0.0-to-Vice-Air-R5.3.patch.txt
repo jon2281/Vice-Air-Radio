@@ -1,30 +1,45 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 366cf1340242af4b60149ba4365d81cf2de26aad..c8409558522c027f6f85946684c7a3f4603780fb 100644
+index 366cf1340242af4b60149ba4365d81cf2de26aad..333e217f156006c10ebf210f17cca0ff36e9e127 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -99,3 +99,22 @@ foreach(t gta6cr_menu_integration gta6cr_playback_tests)
+@@ -99,3 +99,37 @@ foreach(t gta6cr_menu_integration gta6cr_playback_tests)
          target_compile_options(${t} PRIVATE /utf-8)
      endif()
  endforeach()
 +
-+# Vice Air R5.2 Preview 2. Both targets compile plugin.cpp.
++# Vice Air R5.3. Both targets compile plugin.cpp with the v5-v7 bridge.
 +# The bridge only writes when the companion has created a local mapping.
 +foreach(t gta6-custom-radio gta6cr_menu_integration)
 +    target_compile_definitions(${t} PRIVATE VICE_LOCAL_PRESENCE)
 +endforeach()
++enable_testing()
 +add_executable(vice_cutscene_test EXCLUDE_FROM_ALL tests/CutsceneTest.cpp)
 +add_executable(vice_presence_test EXCLUDE_FROM_ALL tests/WorldTest.cpp)
-+foreach(t vice_cutscene_test vice_presence_test)
++add_executable(vice_activity_test EXCLUDE_FROM_ALL tests/ActivityTest.cpp)
++add_executable(vice_ignition_test EXCLUDE_FROM_ALL tests/ResumeTest.cpp)
++add_executable(vice_exterior_test EXCLUDE_FROM_ALL tests/ExteriorTest.cpp)
++add_executable(vice_queue_test EXCLUDE_FROM_ALL tests/spotify_parked_output_test.cpp)
++set(vice_checks vice_cutscene_test vice_presence_test vice_activity_test
++                vice_ignition_test vice_exterior_test vice_queue_test)
++add_custom_target(vice_checks DEPENDS ${vice_checks} gta6cr_vise_abi gta6-custom-radio)
++add_test(NAME vice_abi COMMAND gta6cr_vise_abi $<TARGET_FILE:gta6-custom-radio>)
++foreach(t IN LISTS vice_checks)
++    add_test(NAME ${t} COMMAND ${t})
 +    target_include_directories(${t} PRIVATE src)
 +    target_link_libraries(${t} PRIVATE vise::sdk_cpp)
 +    target_compile_features(${t} PRIVATE cxx_std_20)
 +    target_compile_definitions(${t} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
++    set_target_properties(${t} PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded")
 +    if(MSVC)
-+        target_compile_options(${t} PRIVATE /UNDEBUG /utf-8)
++        target_compile_options(${t} PRIVATE /UNDEBUG /utf-8 /Gy)
++        target_link_options(${t} PRIVATE /OPT:REF)
 +    else()
 +        target_compile_options(${t} PRIVATE -UNDEBUG)
 +    endif()
 +endforeach()
++if(MSVC)
++    target_link_options(vice_queue_test PRIVATE /NODEFAULTLIB:winmm.lib)
++endif()
 diff --git a/package/plugins/gta6-custom-radio/radio.ini b/package/plugins/gta6-custom-radio/radio.ini
 index 658aad2e7fc64b20fe0e6035e8baae1e6d9fc76d..45f9e37147a8ad08f1d66db28196b44a8205e512 100644
 --- a/package/plugins/gta6-custom-radio/radio.ini
@@ -75,6 +90,306 @@ index 0000000000000000000000000000000000000000..f06c1e532ff403d787e5ce83c05349c9
 +    }
 +    bool allow(bool wanted) const { return wanted && !held; }
 +};
++}
+diff --git a/src/ExteriorAudio.hpp b/src/ExteriorAudio.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..a63618ec7785307999fe6eb4210aba861a5d83d4
+--- /dev/null
++++ b/src/ExteriorAudio.hpp
+@@ -0,0 +1,49 @@
++#pragma once
++#include "spatial_dsp.hpp"
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++
++namespace fm::exterior {
++inline float safe(float value,float low=0.f,float high=1.f) {
++    return std::isfinite(value)?std::clamp(value,low,high):0.f;
++}
++// The game ring already contains music_boost. Counter only positive dB
++// when the game decoder hands its samples over to the Windows device.
++inline float trim(float boostDb) {
++    return std::pow(10.f,-safe(boostDb,0.f,18.f)/20.f);
++}
++inline float level(float exterior,float inverseBoost) {
++    return safe(exterior)*safe(inverseBoost);
++}
++// Speech-only hold as in Custom Radio 2.0.3. Keep the existing envelope's
++// ordinary call/cutscene release, including a user's longer custom hold.
++inline double speechHold(double normal,bool speech,int requested,int speechMs) {
++    if(!speech || requested<0 || requested>=100)return normal;
++    return (std::max)(normal,std::clamp(speechMs,0,10000)/1000.0);
++}
++inline bool holdCustom(bool sameVehicle,double blankSeconds,uint32_t last,uint32_t custom) {
++    return sameVehicle && last==custom && blankSeconds>=0 && blankSeconds<0.75;
++}
++inline SpatialParams bounded(SpatialParams s) {
++    if(!s.active)return {};
++    s.pan=safe(s.pan,-1.f,1.f);
++    s.point=safe(s.point);
++    s.muffle=safe(s.muffle);
++    s.device=safe(s.device);
++    s.room=safe(s.room);
++    return s;
++}
++// CabinDoors already handles level. A cracked door should also let a
++// little treble through, without bypassing distance or head shadow.
++inline SpatialParams door(SpatialParams s,float cabin,int strength,float body) {
++    if(!s.active)return {};
++    s=bounded(s);
++    const float depth=std::clamp(strength,0,80)*.01f;
++    if(depth>0.f && std::isfinite(cabin)) {
++        const float open=safe((cabin-(1.f-depth))/depth);
++        s.muffle=safe(s.muffle-.45f*safe(body)*open);
++    }
++    return s;
++}
++}
+diff --git a/src/IgnitionLevel.hpp b/src/IgnitionLevel.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab086cf2876c200ae567e66064f845b2fdacc2dd
+--- /dev/null
++++ b/src/IgnitionLevel.hpp
+@@ -0,0 +1,49 @@
++#pragma once
++#include <cstdint>
++
++namespace fm {
++// Owned by the audio worker. Do not change the input signal, capture volume,
++// ring cursor or the parked-car filter. The temporary speaker can fill its
++// normal queue with silence while the engine starts.
++class IgnitionLevel {
++    enum class Phase { idle, waiting, fading };
++    Phase phase_ = Phase::idle;
++    std::uint64_t since_ = 0;
++    static float smooth(std::uint64_t elapsed, unsigned duration) {
++        if (elapsed >= duration) return 1.f;
++        const float t = float(elapsed) / float(duration);
++        return t * t * (3.f - 2.f * t);
++    }
++    std::uint64_t age(std::uint64_t now) const { return now >= since_ ? now - since_ : 0; }
++public:
++    static constexpr unsigned wait_ms = 5000, fallback_ms = 1000, fade_ms = 350;
++    static constexpr float fallback_scale = .08f;
++    void clear() { phase_ = Phase::idle; }
++    bool waiting() const { return phase_ == Phase::waiting; }
++    void begin(bool freshSeatedCar, std::uint64_t now) {
++        phase_ = freshSeatedCar ? Phase::waiting : Phase::idle;
++        since_ = now;
++    }
++    // Stay latched through the reader's >=90 ms readiness check even if
++    // the game has already flipped its radio power flag.
++    float speaker(float level, std::uint64_t now) const {
++        if (!waiting()) return level;
++        const auto elapsed = age(now);
++        if (elapsed <= wait_ms) return 0.f;
++        return level * fallback_scale * smooth(elapsed - wait_ms, fallback_ms);
++    }
++    void handoff(std::uint64_t now) {
++        if (!waiting()) return;
++        phase_ = Phase::fading;
++        since_ = now;
++    }
++    // Multiply the current dialogue/volume envelope. Never restore an old
++    // gain over a phone call, a cutscene, or a new user volume.
++    float powered(float envelope, std::uint64_t now) {
++        if (phase_ != Phase::fading) return envelope;
++        const auto elapsed = age(now);
++        if (elapsed >= fade_ms) { clear(); return envelope; }
++        return envelope * smooth(elapsed, fade_ms);
++    }
++};
++}
+diff --git a/src/ResumeSpeaker.hpp b/src/ResumeSpeaker.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..b4faf635070a2b130a0f358771cbcc9a1df38c68
+--- /dev/null
++++ b/src/ResumeSpeaker.hpp
+@@ -0,0 +1,25 @@
++#pragma once
++#include <atomic>
++#include <cstdint>
++
++namespace fm::resume {
++// The main radio owns feed 0. An unpowered car is different from a
++// portable player, an untuned station, and a powered world radio.
++enum class Car : std::uint8_t { none, transition, outside };
++inline std::atomic<Car> context{Car::none};
++inline Car classify(bool game, bool virtualSource, bool forcedBridge, bool portable,
++                    bool follow, bool inside, bool selected, bool outside, bool remembered) {
++    if(!game || !virtualSource || !forcedBridge || portable || follow)return Car::none;
++    if(inside)return selected?Car::transition:Car::none;
++    return outside && remembered?Car::outside:Car::none;
++}
++inline bool protectedRoute(Car car,int feed,bool web,bool usingGame,bool bridge) {
++    return feed==0 && car!=Car::none && web && usingGame && bridge;
++}
++inline bool mayPrime(bool seated,Car car,bool protectedCar) {
++    return seated || (car==Car::outside && protectedCar);
++}
++inline bool holdDirect(bool protectedCar,bool play,bool held) {
++    return protectedCar && (play || held);
++}
++}
+diff --git a/src/activity_v6.hpp b/src/activity_v6.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb720b61f2bced4547cf546b28e76c8b565eb242
+--- /dev/null
++++ b/src/activity_v6.hpp
+@@ -0,0 +1,153 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++#include <windows.h>
++#include <vise_game.hpp>
++#include <cstdint>
++#include <cstddef>
++#include <cstring>
++#include <cmath>
++#include <optional>
++#include "local_bulletins.hpp"
++
++namespace fm::presence::v6 {
++namespace N = vise::natives;
++using Invoker = vise::game::NativeInvoker;
++using Handle = vise::NativeHandle;
++
++// Optional companion-created sidecar. Never append to, resize or reinterpret the v5 map.
++struct Activity {
++    LONG seq = 0;
++    DWORD pid = 0;
++    uint64_t tick = 0;
++    uint32_t version = 0x36534156;
++    int32_t stars = -1, pursuit = -1, health = -1, transport = 0;
++    int32_t hour = -1, weather = 0, actor = 0;
++};
++static_assert(sizeof(Activity)==48 && offsetof(Activity,pid)==4 && offsetof(Activity,tick)==8 &&
++              offsetof(Activity,version)==16 && offsetof(Activity,stars)==20 && offsetof(Activity,pursuit)==24 &&
++              offsetof(Activity,health)==28 && offsetof(Activity,transport)==32 && offsetof(Activity,hour)==36 &&
++              offsetof(Activity,weather)==40 && offsetof(Activity,actor)==44);
++
++// v7 is optional and uses the same sample timestamp as both existing maps.
++struct Motion {
++    LONG seq = 0;
++    DWORD pid = 0;
++    uint64_t tick = 0;
++    uint32_t version = 0x37534156;
++    int32_t speedCms = -1, transport = 0, actor = 0;
++};
++static_assert(sizeof(Motion)==32 && offsetof(Motion,pid)==4 && offsetof(Motion,tick)==8 &&
++              offsetof(Motion,version)==16 && offsetof(Motion,speedCms)==20 &&
++              offsetof(Motion,transport)==24 && offsetof(Motion,actor)==28);
++
++// Match VISE's typed argument packing and explicitly reject empty or short returns.
++// An absent native must not look like zero health, no wanted stars or midnight.
++template<typename T, typename... Args>
++inline std::optional<T> read(const Invoker& inv, uint64_t native, const Args&... args) noexcept {
++    vise::NativeCall call{};
++    if (!(Invoker::push_arg(call,args) && ...) || !inv.call_raw(native,call)) return {};
++    constexpr auto slots = std::is_same_v<T,Handle> ? 2u : 1u;
++    if (call.ctx.return_count < slots) return {};
++    return Invoker::read_return<T>(call);
++}
++
++inline int32_t weather(const Invoker& inv) noexcept {
++    using W = vise::game::World;
++    const auto state = W(inv).weather_state();
++    if (!state) return 0;
++    // Reuse the local DJ's policy for unsettled blends. No hashes leave the plugin.
++    switch (fm::dj::stable_weather(state->prev_hash, state->next_hash, state->blend)) {
++        case W::kWeatherSun: return 1;
++        case W::kWeatherRain: return 3;
++        case W::kWeatherThunder: return 4;
++        case W::kWeatherFog: return 5;
++        case W::kWeatherSnow: return 6;
++        default: return 0;
++    }
++}
++
++inline int32_t transport(const Invoker& inv, Handle ped, Motion* motion) noexcept {
++    const auto vehicle = read<Handle>(inv, N::PED::GET_VEHICLE_PED_IS_USING, ped, false);
++    if (!vehicle) return 0;
++    if (!vehicle->valid()) return read<bool>(inv, N::PED::IS_PED_ON_FOOT, ped).value_or(false) ? 1 : 0;
++    if (*vehicle==ped || !read<bool>(inv, N::ENTITY::DOES_ENTITY_EXIST, *vehicle).value_or(false)) return 0;
++    if (motion) {
++        // VISE reports scalar speed in m/s. Never derive speed from position.
++        const auto speed = read<float>(inv, N::ENTITY::GET_ENTITY_SPEED, *vehicle);
++        if (speed && std::isfinite(*speed) && *speed>=0.f && *speed<=500.f)
++            motion->speedCms = static_cast<int32_t>(std::lround(double(*speed)*100.0));
++    }
++    // Entity::model_hash() returns a 64-bit CModelInfo key.
++    const auto model = read<uint64_t>(inv, N::ENTITY::GET_ENTITY_MODEL, *vehicle).value_or(0);
++    if (model) {
++        auto is = [&](uint64_t native) { return read<bool>(inv, native, model).value_or(false); };
++        if (is(N::VEHICLE::IS_THIS_MODEL_A_CAR)) return 3;
++        if (is(N::VEHICLE::IS_THIS_MODEL_A_BIKE) || is(N::VEHICLE::IS_THIS_MODEL_A_BICYCLE)) return 4;
++        if (is(N::VEHICLE::IS_THIS_MODEL_A_BOAT)) return 5;
++        if (is(N::VEHICLE::IS_THIS_MODEL_A_HELI)) return 8;
++        if (is(N::VEHICLE::IS_THIS_MODEL_A_PLANE)) return 7;
++    }
++    return 2;
++}
++
++inline void collect(Activity& a, const Invoker& inv, Handle ped, uint32_t lead, Motion* motion) noexcept {
++    if ((lead!=1 && lead!=2) || !ped.valid() ||
++        read<bool>(inv,N::PLAYER::_GET_PLAYER_CHARACTER_SWAP_ACTIVE).value_or(true)) return;
++    a.actor = int32_t(lead);
++    // VISE expects the ped handle (two slots), not a player index.
++    const auto stars = read<int32_t>(inv,N::PLAYER::GET_PLAYER_WANTED_LEVEL,ped);
++    if (stars && *stars>=0 && *stars<=vise::game::kMaxWantedLevel) {
++        a.stars = *stars;
++        if (!a.stars) a.pursuit = 0;
++        else if (const auto n = read<int32_t>(inv,N::LAW::_GET_NUM_LAW_PURSUERS,ped);
++                 n && *n>=0 && *n<=1024) a.pursuit = *n>0 ? 1 : 0;
++    }
++    const auto hp = read<int32_t>(inv,N::ENTITY::GET_ENTITY_HEALTH,ped);
++    const auto max = read<int32_t>(inv,N::ENTITY::GET_ENTITY_MAX_HEALTH,ped);
++    if (hp && max && *max>0 && *hp>=0 && *hp<=*max)
++        a.health = int32_t(int64_t(*hp)*100 / *max);
++    const int32_t kind = transport(inv,ped,motion);
++    a.transport = kind>=7 ? 6 : kind; // v6 keeps its original generic aircraft value.
++    if (motion) {
++        motion->actor = a.actor;
++        motion->transport = kind;
++    }
++    const auto hour = read<int32_t>(inv,N::CLOCK::GET_CLOCK_HOURS);
++    if (hour && *hour>=0 && *hour<=23) a.hour = *hour;
++    a.weather = weather(inv);
++}
++
++template<typename T> inline void commit(T* dest, const T& frame) noexcept {
++    if (!(InterlockedIncrement(&dest->seq)&1)) InterlockedIncrement(&dest->seq);
++    memcpy(&dest->pid,&frame.pid,sizeof(T)-sizeof(LONG));
++    InterlockedIncrement(&dest->seq);
++}
++
++inline void publish(const Invoker& inv, Handle ped, uint32_t lead, DWORD pid, uint64_t tick) noexcept {
++    wchar_t key[72]{};
++    swprintf_s(key,L"Local\\ViceAirPresence6-%lu",pid);
++    HANDLE map = OpenFileMappingW(FILE_MAP_WRITE,FALSE,key);
++    if (!map) return; // No v6 reader, no extra game queries.
++    auto* dest = static_cast<Activity*>(MapViewOfFile(map,FILE_MAP_WRITE,0,0,sizeof(Activity)));
++    if (dest) {
++        Activity a{};
++        a.pid=pid;
++        a.tick=tick;
++        swprintf_s(key,L"Local\\ViceAirPresence7-%lu",pid);
++        HANDLE motionMap = OpenFileMappingW(FILE_MAP_WRITE,FALSE,key);
++        auto* target = motionMap ? static_cast<Motion*>(MapViewOfFile(motionMap,FILE_MAP_WRITE,0,0,sizeof(Motion))) : nullptr;
++        Motion motion{};
++        motion.pid=pid;
++        motion.tick=tick;
++        collect(a,inv,ped,lead,target ? &motion : nullptr);
++        if (target) {
++            commit(target,motion);
++            UnmapViewOfFile(target);
++        }
++        if (motionMap) CloseHandle(motionMap);
++        commit(dest,a);
++        UnmapViewOfFile(dest);
++    }
++    CloseHandle(map);
++}
 +}
 diff --git a/src/capture_rate.hpp b/src/capture_rate.hpp
 index 51f40aa0325c565511c071f7e44556c6d535aa3a..6c98e4271b357c2a2a62972e7e0a5307cf7a896f 100644
@@ -757,7 +1072,7 @@ index 0000000000000000000000000000000000000000..eb4987a4dc20e7456c0390eb71f258f8
 +} // namespace fm
 diff --git a/src/local_bulletins.hpp b/src/local_bulletins.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..ab9fb2c4f2dc75344a282d849635192b872baf2a
+index 0000000000000000000000000000000000000000..a3ff8d47e24bb4c9c28eb7a6feea1b647442e190
 --- /dev/null
 +++ b/src/local_bulletins.hpp
 @@ -0,0 +1,182 @@
@@ -847,7 +1162,7 @@ index 0000000000000000000000000000000000000000..ab9fb2c4f2dc75344a282d849635192b
 +    double weather_age=0;
 +    Area old_area=Area::other;
 +    std::array<double,101> last{};
-+    
++
 +    void reset() {*this={};}
 +    void advance(double dt) {
 +        dt=std::clamp(dt,0.,.25);
@@ -1549,10 +1864,10 @@ index 0000000000000000000000000000000000000000..8a85878ef4a0eab5b54c46699a11916e
 +};
 +} // namespace fm
 diff --git a/src/plugin.cpp b/src/plugin.cpp
-index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416323b09dd 100644
+index 8592dfadba634f010b77f3029a1fc110594faa25..667d9c60c0a2f8636dd1ea4f10072f986ac0f34a 100644
 --- a/src/plugin.cpp
 +++ b/src/plugin.cpp
-@@ -53,6 +53,17 @@
+@@ -53,8 +53,21 @@
  
  #include <vise_game.hpp>
  #include "spotify_game_signals.hpp"
@@ -1569,8 +1884,18 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
 +#endif
  #include "spotify_route.hpp"
  #include "parked_volume.hpp"
++#include "ExteriorAudio.hpp"
++#include "ResumeSpeaker.hpp"
  
-@@ -219,6 +230,9 @@ struct Config {
+ #include <windows.h>
+ #include <tlhelp32.h>
+@@ -214,11 +227,15 @@ struct Config {
+     int spotify_cutscene_volume = 20;
+     int spotify_fade_ms = 120;
+     int spotify_hold_ms = 600;
++    int speech_hold_ms = 3000;
+     int spotify_recovery_ms = 900;
+     bool spotify_car_memory = true;
      bool spotify_double_tap = true;
      bool spotify_follow_game_radio = false;
      int spotify_parked_seconds = 0;
@@ -1580,7 +1905,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      int spotify_door_muffle = 35;
      bool play_outside = true;                         // keep playing from the car after getting out
      float outside_range = 35.0f;                      // metres until it fades out
-@@ -272,10 +286,10 @@ const char kDefaultIni[] =
+@@ -272,10 +289,10 @@ const char kDefaultIni[] =
      ";              buttons); the controls box shows the device you used last, switching live\n"
      ";   xbox       Xbox controller wheel controls only, for the hold D-pad Left radio wheel:\n"
      ";              tap Menu / View = next / previous song, hold them = next / previous source,\n"
@@ -1593,7 +1918,14 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      ";              volume, R2 / L2 seek\n"
      ";   keyboard   keyboard shortcuts only, for any keyboard (60% too): = / - songs, . / , source,\n"
      ";              P play / pause, [ repeat, 0 / 9 volume, O / U seek on the wheel; controller\n"
-@@ -504,6 +518,8 @@ const char kDefaultIni[] =
+@@ -498,12 +515,15 @@ const char kDefaultIni[] =
+     "spotify_cutscene_volume=20\n"
+     "spotify_fade_ms=120\n"
+     "spotify_hold_ms=600\n"
++    "speech_hold_ms=3000\n"
+     "spotify_recovery_ms=900\n"
+     "spotify_car_memory=1\n"
+     "spotify_double_tap=1\n"
      "spotify_follow_game_radio=0\n"
      "; Parked time after exit, in seconds. 0 disables the timer. 60 is one minute.\n"
      "spotify_parked_seconds=0\n"
@@ -1602,7 +1934,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      "spotify_door_muffle=35\n"
      "play_outside_car=1\n"
      "outside_range=35\n"
-@@ -789,6 +805,18 @@ Config parse_config(const std::string& text)
+@@ -789,6 +809,18 @@ Config parse_config(const std::string& text)
          if (eq == std::string::npos) return;
          const std::string k = upper(trim(line.substr(0, eq)));
          const std::string v = trim(line.substr(eq + 1));
@@ -1621,7 +1953,15 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          if (parse_binding(c, k, v)) return;
          if (k == "CONTROLS_PRESET") preset = fm::menu::controls_preset(v);
          else if (k == "MODE") {
-@@ -1711,8 +1739,11 @@ static int track_step(bool next,bool previous,bool custom_wheel,uint64_t seen,ui
+@@ -883,6 +915,7 @@ Config parse_config(const std::string& text)
+         else if (k == "SPOTIFY_CUTSCENE_VOLUME") c.spotify_cutscene_volume = std::clamp(atoi(v.c_str()), 0, 100);
+         else if (k == "SPOTIFY_FADE_MS") c.spotify_fade_ms = std::clamp(atoi(v.c_str()), 40, 500);
+         else if (k == "SPOTIFY_HOLD_MS") c.spotify_hold_ms = std::clamp(atoi(v.c_str()), 0, 2000);
++        else if (k == "SPEECH_HOLD_MS") c.speech_hold_ms = std::clamp(atoi(v.c_str()), 0, 10000);
+         else if (k == "SPOTIFY_RECOVERY_MS") c.spotify_recovery_ms = std::clamp(atoi(v.c_str()), 100, 3000);
+         else if (k == "SPOTIFY_CAR_MEMORY") c.spotify_car_memory = atoi(v.c_str()) != 0;
+         else if (k == "SPOTIFY_DOUBLE_TAP") c.spotify_double_tap = atoi(v.c_str()) != 0;
+@@ -1711,8 +1744,11 @@ static int track_step(bool next,bool previous,bool custom_wheel,uint64_t seen,ui
      return int(next)-int(previous);
  }
  // Hold actions on the open wheel, and the song taps that share their buttons.
@@ -1634,7 +1974,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      struct Fired {bool next_song=false,prev_song=false,next_source=false,prev_source=false,pause=false,repeat=false;};
      Fired poll(bool open,WORD pad,uint64_t now) {
          auto ms=[](float s){return uint64_t(std::lround(std::clamp(s,0.f,10.f)*1000));};
-@@ -1740,6 +1771,12 @@ struct WheelHolds {
+@@ -1740,6 +1776,12 @@ struct WheelHolds {
              f.pause=held(pause,g_cfg.pad_wheel_pause,pause_ms) && g_cfg.pad_pause!=g_cfg.pad_wheel_pause;
              f.repeat=held(repeat,g_cfg.pad_wheel_hold_repeat,repeat_ms);
          }
@@ -1647,7 +1987,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          return f;
      }
  };
-@@ -2020,6 +2057,7 @@ void classify_station(ExtraStation& s)
+@@ -2020,6 +2062,7 @@ void classify_station(ExtraStation& s)
      s.src = {};
      auto has = [](const std::string& u, const char* what) { return u.find(what) != std::string::npos; };
      if (kind == "spotify") s.src.media = 1;
@@ -1655,7 +1995,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      else if (kind == "apple" || kind == "applemusic") s.src.media = 2;
      else if (kind == "tidal") s.src.media = 3;
      else if (kind == "mediaapp" || kind == "media") s.src.media = 4;   // any app or browser tab Windows lists (#113)
-@@ -2060,7 +2098,7 @@ std::atomic<bool> g_world_dirty{false};   // a station's world settings changed
+@@ -2060,7 +2103,7 @@ std::atomic<bool> g_world_dirty{false};   // a station's world settings changed
  // A source as station.ini writes it: spotify / apple / tidal, or its link.
  std::string source_key(const fm::Station& st)
  {
@@ -1664,7 +2004,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      if (st.media == 2) return "apple";
      if (st.media == 3) return "tidal";
      if (st.media == 4) return "mediaapp";
-@@ -2625,8 +2663,13 @@ std::vector<fm::ControlHint> controls_list(bool in_car_custom, bool speaker = fa
+@@ -2625,8 +2668,13 @@ std::vector<fm::ControlHint> controls_list(bool in_car_custom, bool speaker = fa
                   0,pad_name(g_cfg.pad_wheel_pause));
          if(g_cfg.pad_wheel_hold_repeat)
              bind(fm::hold_label("Repeat song",g_cfg.repeat_hold_seconds),0,pad_name(g_cfg.pad_wheel_hold_repeat));
@@ -1680,7 +2020,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          bind("Seek forward",g_cfg.key_scrub_fwd,xbox_names()?"RT":"R2");
          bind("Seek back",g_cfg.key_scrub_back,xbox_names()?"LT":"L2");
      }
-@@ -2725,6 +2768,69 @@ constexpr uint32_t kRadioOffHash = 0x077E9145u;   // joaat("OFF"), per VISE RE d
+@@ -2725,6 +2773,69 @@ constexpr uint32_t kRadioOffHash = 0x077E9145u;   // joaat("OFF"), per VISE RE d
  
  bool same(const vise::NativeHandle& a, const vise::NativeHandle& b) { return a.lo == b.lo && a.hi == b.hi; }
  
@@ -1750,7 +2090,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
  // Game sound: Custom as a native station (real_station.cpp) playing from the music buffer (game_audio.cpp). If the
  // game is not one the native station knows, Custom falls back to the plugin's own player.
  bool hook_game_sound() { return fm::real_station_install(&logf) && fm::game_audio_install(&logf); }
-@@ -3663,7 +3769,7 @@ void pause_menu_frame()
+@@ -3663,7 +3774,7 @@ void pause_menu_frame()
      // The controller is read on the script tick too: without this its last state (often the button that
      // paused the game) stays held, and the name editor waits for it to be let go forever.
      poll_pad();
@@ -1759,7 +2099,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
  }
  
  // remember_position: keep the song and place in state.ini (#94).
-@@ -3708,6 +3814,7 @@ constexpr uint32_t kKnownItems[] = {   // sorted: adverts and talk of 40 to 120
+@@ -3708,6 +3819,7 @@ constexpr uint32_t kKnownItems[] = {   // sorted: adverts and talk of 40 to 120
  };
  enum class BreakState { idle, searching, on_air, back };
  BreakState g_break = BreakState::idle;
@@ -1767,7 +2107,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
  bool g_ad_hold = false;          // the break's station's player waits for the break
  int g_break_station = -1;        // that station: 0 = Custom, n = your station n (its buffer)
  double g_break_quiet = 0.0;      // the car's radio stays silent this long (what the search passes by)
-@@ -3739,13 +3846,14 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
+@@ -3739,13 +3851,14 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
      const auto release = [&] {
          if (!g_ad_hold) return;
          g_ad_hold = false;
@@ -1783,7 +2123,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      s_time += dt;
      s_wait -= dt;
      if (g_break == BreakState::searching) g_break_quiet = 0.2;
-@@ -3754,36 +3862,42 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
+@@ -3754,36 +3867,42 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
      case BreakState::idle: {
          const int chance = std::clamp(g_cfg.ad_breaks, 0, 100);
          const int t = tuned();
@@ -1831,7 +2171,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              logf("break: dropped (the station isn't on in your car)");
              own_table();
              release();
-@@ -3798,15 +3912,18 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
+@@ -3798,15 +3917,18 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
              const float len = length();
              if (len >= kItemMin && len <= kItemMax) {
                  const bool known = std::binary_search(std::begin(kKnownItems), std::end(kKnownItems), h);
@@ -1851,7 +2191,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              logf("break: none came up (%d items passed, %.1f s); on with the songs", s_skips, s_time);
              own_table();
              release();
-@@ -3819,7 +3936,7 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
+@@ -3819,7 +3941,7 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
          const uint32_t h = item();
          if (!on_air_here()) {
              logf("break: you left the station");
@@ -1860,7 +2200,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              logf("break: over after %.0f s", s_time);
          } else return true;
          release();
-@@ -3840,12 +3957,58 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
+@@ -3840,12 +3962,58 @@ bool ad_break_tick(const vise::game::NativeInvoker& inv, double dt)
              return true;
          }
          logf("break: back to your music after %.1f s", s_time);
@@ -1919,7 +2259,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
  void VISE_CALL on_tick(void*, double dt)
  {
      flush_log_to_host();
-@@ -3854,6 +4017,7 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -3854,6 +4022,7 @@ void VISE_CALL on_tick(void*, double dt)
      for (size_t i = 0; i < fm::kMaxExtraStations; ++i)
          if (g_xeng[i]) {
              g_xeng[i]->heartbeat();
@@ -1927,7 +2267,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              if (i < g_extras.size() && g_xeng[i]->media_source(g_xeng[i]->station_index())) g_xeng[i]->request_media();   // its app: it is the source
          }
      if (g_game_sound) fm::real_station_tick();
-@@ -3887,7 +4051,11 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -3887,7 +4056,11 @@ void VISE_CALL on_tick(void*, double dt)
      {
          const int32_t gt = inv.call<int32_t>(N::MISC::GET_GAME_TIMER);
          const float ft = inv.call<float>(N::MISC::GET_FRAME_TIME);
@@ -1940,7 +2280,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              g_restore_pending = true;
              g_restore_wait = 0.0;
              logf("custom-radio: new game session detected");
-@@ -3900,6 +4068,21 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -3900,6 +4073,21 @@ void VISE_CALL on_tick(void*, double dt)
              logf("custom-radio: game %s (timer %d, frame time %.4f)", paused ? "paused" : "resumed", gt, ft);
          }
      }
@@ -1962,7 +2302,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      const bool focused = game_focused();
      poll_pad();
      g_last_input.update(focused, WORD(g_pad_now & ~g_pad_prev), g_pad_stick, g_lt > 60 || g_rt > 60, GetTickCount64());
-@@ -3948,13 +4131,28 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -3948,13 +4136,28 @@ void VISE_CALL on_tick(void*, double dt)
      const bool native = service_pause_menu(g_game_paused, focused);
      // Still sample edges while paused so closing Settings cannot replay them.
      static PlaybackGate playback_gate;
@@ -1997,7 +2337,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      const bool k_up = (g_keys.pressed(g_cfg.key_vol_up, focused) || pad_combo(g_cfg.pad_vol_up)) && input;
      const bool k_down = (g_keys.pressed(g_cfg.key_vol_down, focused) || pad_combo(g_cfg.pad_vol_down)) && input;
      const bool k_shuffle = (g_keys.pressed(g_cfg.key_shuffle, focused) || pad_combo(g_cfg.pad_shuffle)) && input;
-@@ -3996,7 +4194,7 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -3996,7 +4199,7 @@ void VISE_CALL on_tick(void*, double dt)
          logf("custom-radio: shuffle %s", g_cfg.shuffle ? "on" : "off");
          note(g_cfg.shuffle ? "Shuffle on" : "Shuffle off");
      }
@@ -2006,7 +2346,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
  
      if (k_toggle && !g_cfg.radio_off_mode) {
          g_custom_on = !g_custom_on;
-@@ -4160,26 +4358,33 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4160,32 +4363,40 @@ void VISE_CALL on_tick(void*, double dt)
      static vise::NativeHandle previous_car{};
      const bool same_car = in_vehicle && same(veh,previous_car);
      static VehicleMusic music;
@@ -2050,7 +2390,14 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      previous_car = veh;
      const auto prior_station = g_last_station_hash;
      const bool radio_was_off = g_radio_on_last == 0;
-@@ -4204,12 +4409,13 @@ void VISE_CALL on_tick(void*, double dt)
+     const bool was_custom = g_custom_live;
+     const bool restoring = g_restore_pending;
+     bool selected = false;
++    uint32_t route_station = g_last_station_hash;
+     if (g_cfg.wheel_mode) {
+         if (in_vehicle) {
+             // The second station plays Custom's music, so it counts as Custom here.
+@@ -4204,21 +4415,22 @@ void VISE_CALL on_tick(void*, double dt)
              // it stopped Custom and paused Spotify, which then stayed paused. A blank of under 0.75 s after
              // Custom is still Custom.
              {
@@ -2062,11 +2409,12 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
                  else {
                      s_blank += dt;
 -                    if (s_tuned == fm::kCustomHash && s_blank < 0.75 && (same(veh, g_custom_veh) || !g_custom_veh.valid()))
-+                    if (s_tuned == fm::kCustomHash && s_blank < 0.75 && veh.valid() && same(veh, s_tuned_car))
++                    if (fm::exterior::holdCustom(veh.valid() && same(veh,s_tuned_car),s_blank,s_tuned,fm::kCustomHash))
                          h = fm::kCustomHash;
                  }
              }
-@@ -4217,8 +4423,7 @@ void VISE_CALL on_tick(void*, double dt)
++            route_station=h; // Same short blank-station grace as selection, still require radio power.
+             // The car radio can be switched off with Custom still the tuned station: don't play then.
              const bool on = inv.call<bool>(N::AUDIO::_GET_ENTITY_RADIO_IS_ON, veh);
              if ((int)on != g_radio_on_last) {
                  logf("custom-radio: car radio %s", on ? "on" : "off");
@@ -2076,7 +2424,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
                  if (on && g_radio_on_last == 0 && g_cfg.now_playing) g_np.radio_ms = GetTickCount64();
                  if (!on) g_np.radio_ms = 0;
                  g_radio_on_last = on;
-@@ -4271,7 +4476,8 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4271,7 +4483,8 @@ void VISE_CALL on_tick(void*, double dt)
                  previous_car_for_tap = veh;
                  const bool tap = (g_pad_now & XINPUT_GAMEPAD_DPAD_RIGHT) && !(g_pad_prev & XINPUT_GAMEPAD_DPAD_RIGHT) &&
                                   (g_pad_now & ~XINPUT_GAMEPAD_DPAD_RIGHT) == 0;
@@ -2086,7 +2434,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
                      const uint64_t now_ms = GetTickCount64();
                      if (s_tap_ms && now_ms - s_tap_ms <= 350) {
                          s_tap_ms = 0;
-@@ -4324,9 +4530,10 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4324,9 +4537,10 @@ void VISE_CALL on_tick(void*, double dt)
                      if (h_game == g_extras[i].hash && g_xeng[i]) cur = (int)i;
                  if (g_ctl.in_car(cur, on)) {
                      if (g_cur_x >= 0) logf("custom-radio: the controls follow your station %s", g_extras[g_cur_x].name.c_str());
@@ -2098,7 +2446,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              selected = fm::SpotifyPower::selected(follow_power,g_game_sound,on,h==fm::kCustomHash,
                             autoplay || (h==fm::kCustomHash && !radio_off) || g_custom_on);
              // The wheel's song lines: only this vehicle, and only while its radio plays Custom.
-@@ -4382,15 +4589,14 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4382,15 +4596,14 @@ void VISE_CALL on_tick(void*, double dt)
          selected = g_custom_on;
      }
  
@@ -2117,7 +2465,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      }
      g_custom_live = selected && in_vehicle;
      if (in_vehicle) g_ctl.foot = false;
-@@ -4489,12 +4695,15 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4489,12 +4702,15 @@ void VISE_CALL on_tick(void*, double dt)
      float local_distance = 0.f;
      vise::Vec3 src_pos{};
      const vise::Vec3 me = ped.valid() ? inv.call<vise::Vec3>(N::ENTITY::GET_ENTITY_COORDS, ped, true) : vise::Vec3{};
@@ -2135,7 +2483,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      bool parked_custom = false;
      static fm::SpotifyParkingTimer parked_timer;
      static vise::NativeHandle finished_car{};
-@@ -4504,18 +4713,18 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4504,18 +4720,18 @@ void VISE_CALL on_tick(void*, double dt)
          g_custom_speaker_near=false;
          g_radio_found=false;
      };
@@ -2157,7 +2505,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          in_vehicle, in_vehicle && !same_car, g_custom_live || (was_custom && (!in_vehicle || same_car)), g_cfg.spotify_double_tap);
      // The game cuts power before the ped is fully out. Keep the current song
      // going through that short interval, but never start a paused player.
-@@ -4557,7 +4766,7 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4557,7 +4773,7 @@ void VISE_CALL on_tick(void*, double dt)
              if (virtualCar && dist(me, src_pos) >= (follow_power ? kSpeakerHearing : std::max(5.0f, g_cfg.outside_range))) {
                  if (!follow_power) exclude_car(g_custom_veh);
                  gain = 0.0f; // Never publish full gain on the tick that stops parked playback.
@@ -2166,7 +2514,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
                  exitY = {};
                  g_custom_veh = {};
                  outside = false;
-@@ -4574,9 +4783,9 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4574,9 +4790,9 @@ void VISE_CALL on_tick(void*, double dt)
      const float timer_gain = parked_timer.update(std::uint32_t(g_last_game_timer),timed_car,
          !g_game_paused && !g_user_paused && (focused || !g_cfg.pause_unfocused),g_cfg.spotify_parked_seconds);
      if (parked_timer.armed && !was_armed)
@@ -2178,7 +2526,16 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          exclude_car(g_custom_veh);
          exitY={}; g_custom_veh={}; parked_timer={};
          outside=false; src_kind=0; gain=0.f;
-@@ -4709,10 +4918,10 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4697,7 +4913,7 @@ void VISE_CALL on_tick(void*, double dt)
+             }
+         }
+     }
+-    g_engine.set_spatial(sp);
++    if (!car_music) g_engine.set_spatial(sp);
+ 
+     if (src_kind != g_outside_kind) {
+         g_outside_kind = src_kind;
+@@ -4709,10 +4925,10 @@ void VISE_CALL on_tick(void*, double dt)
      g_outside_last = outside;
      g_engine.set_gain(gain);
      // Scope a custom volume adjustment to the actual car, including when
@@ -2191,7 +2548,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              return {};
          const auto h = in_vehicle && selected ? veh :
                         src_kind == 1 ? g_custom_veh : vise::NativeHandle{};
-@@ -4722,7 +4931,7 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4722,7 +4938,7 @@ void VISE_CALL on_tick(void*, double dt)
          const auto key = car_key();
          if (custom && key.valid() && g_engine.volume() > 0) {
              const int changed = car_levels.adjust(key, g_engine.volume(), delta);
@@ -2200,7 +2557,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              return changed;
          }
          return volume_saves.adjust(custom, delta, g_vol_ms);
-@@ -4925,8 +5134,8 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4925,8 +5141,8 @@ void VISE_CALL on_tick(void*, double dt)
      }
      // Game sound: the music goes to the game, and plays whenever the game plays Custom near you.
      if (g_game_sound) {
@@ -2211,7 +2568,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          // Custom: songs only, no DJ or ads (the copied station has its own). Repeated in case the game resets it.
          if (!in_break && (g_music_only_timer -= dt) <= 0.0) {
              g_music_only_timer = 5.0;
-@@ -4964,21 +5173,25 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4964,21 +5180,25 @@ void VISE_CALL on_tick(void*, double dt)
      const bool world_mix_on = g_cfg.world_genre != "none" && (g_cfg.world_genre != "any" ||
          g_cfg.world_share > 0 || g_cfg.car_share > 0 || g_cfg.place_share > 0);
      const bool heard = g_game_sound && !in_vehicle &&
@@ -2226,8 +2583,9 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
 +    const bool enhanced = g_cfg.wheel_mode && is_car_source(playing_station);
 +    const char* car_label = youtube_source ? "YouTube" : fm::radio_web::enabled() ? "YouTube Music" : "Spotify";
      const auto route = fm::SpotifyRoute::choose(enhanced, g_game_sound, in_vehicle, selected,
-         g_radio_on_last == 1 && g_last_station_hash == fm::kCustomHash,
+-        g_radio_on_last == 1 && g_last_station_hash == fm::kCustomHash,
 -        src_kind == 1, parked_custom, g_engine.spotify_fallback(), follow_power);
++        g_radio_on_last == 1 && route_station == fm::kCustomHash,
 +        src_kind == 1, parked_custom, !youtube_source && g_engine.spotify_fallback(), follow_power);
      // Publish the route after the physical speaker levels below.
      const bool direct_output = !follow_power && (!g_game_sound || route.local_audio());
@@ -2243,7 +2601,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
               audible_route == fm::SpotifyRoute::idle ? "idle" : route.label());
      }
      static fm::RadioCallReader phone;
-@@ -4987,19 +5200,25 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -4987,19 +5207,25 @@ void VISE_CALL on_tick(void*, double dt)
      calls.update(dt, enhanced, [&] { return phone.connected(now); });
      if (previous_call != calls.connected)
          logf("custom-radio: phone call %s", calls.connected ?
@@ -2275,11 +2633,11 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
 -        fm::radio_volume_set(radio_level / 100.0f);
 -        g_game_vol_applied = radio_level;
 -    }
-+        in_vehicle, selected, enhanced, g_last_station_hash, fm::kCustomHash);
++        in_vehicle, selected, enhanced, route_station, fm::kCustomHash);
      static bool guarding = false;
      if (guarding != block_stock) {
          guarding = block_stock;
-@@ -5010,7 +5229,7 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -5010,52 +5236,72 @@ void VISE_CALL on_tick(void*, double dt)
      static fm::DialogueFilter filter;
      static fm::CabinDoors doors;
      static const char* reason = "idle";
@@ -2288,17 +2646,23 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          (g_cfg.spotify_dialogue_volume < 100 || g_cfg.spotify_call_volume < 100 ||
           g_cfg.spotify_cutscene_volume < 100);
      if (!follow_dialogue) filter = {};
-@@ -5019,7 +5238,7 @@ void VISE_CALL on_tick(void*, double dt)
+     const bool previously_low = dialogue.low();
+     const auto old_request = dialogue.requested;
++    static bool speech_requested=false;
++    if(!follow_dialogue)speech_requested=false;
      const float speech_gain = dialogue.mix(follow_dialogue, dt, [&] {
          const auto voice = filter.update(now, fm::read_story_voice(inv, ped, calls.connected));
          const bool call = voice == fm::Voice::call;
 -        const bool scene = !call && vise::game::AnimScene(inv).is_cutscene_playing();
 +        const bool scene = !call && sceneHeld;
++        speech_requested = !call && !scene && voice!=fm::Voice::none;
          reason = scene ? "cutscene" : fm::DialogueFilter::label(voice);
          return fm::SpotifyDialogue::choose(call, scene, voice != fm::Voice::none,
                                             g_cfg.spotify_call_volume, g_cfg.spotify_cutscene_volume,
-@@ -5027,13 +5246,13 @@ void VISE_CALL on_tick(void*, double dt)
+                                            g_cfg.spotify_dialogue_volume);
      }, {g_cfg.spotify_fade_ms, g_cfg.spotify_hold_ms, g_cfg.spotify_recovery_ms});
++    dialogue.remaining=fm::exterior::speechHold(dialogue.remaining,speech_requested,
++                                                dialogue.requested,g_cfg.speech_hold_ms);
      if (dialogue.requested >= 0 && dialogue.requested < 100 &&
          (!previously_low || (old_request >= 0 && old_request != dialogue.requested))) {
 -        logf("custom-radio: Spotify dialogue lowering volume (%s, %d%%)", reason, dialogue.requested);
@@ -2314,16 +2678,48 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
                        ? fm::CarLevels::Key{g_custom_veh.lo,g_custom_veh.hi} : fm::CarLevels::Key{};
      const float cabin_gain = doors.tick(parked, now, dt, g_cfg.spotify_door_muffle, [&] {
          return fm::widest_cabin_door(inv, g_custom_veh);
-@@ -5055,7 +5274,7 @@ void VISE_CALL on_tick(void*, double dt)
-                           (!in_vehicle && finished_car.valid() && !outside ? 0.f : exterior);
+     });
++    if(car_music && !portable)g_engine.set_spatial(parked.valid() ?
++        fm::exterior::door(sp,cabin_gain,g_cfg.spotify_door_muffle,g_cfg.car_muffle) : sp);
+     g_engine.set_spotify_dialogue_gain(speech_gain * cabin_gain);
+     // Publish even during native playback, before the route can change. The
+     // first local block must never see the in-car unity gain on power loss.
+     const auto exterior = fm::SpotifySpeakerLevel::outside(src_kind==1, g_cfg.outside_volume,
+         g_cfg.spotify_door_muffle, local_distance, cabin_gain, speech_gain);
+-    // Undo only positive game-only boost for the short pre-ignition speaker.
++    // The exterior and ignition speaker both read from the same boosted ring.
+     // This runs on the game thread. Only convert dB after a settings change.
+     static float last_boost = -1.f, cabin_trim = 1.f;
+     const float boost = std::clamp(g_cfg.music_boost, 0.f, 18.f);
+     if (boost != last_boost) {
+-        cabin_trim = std::pow(10.f, -boost / 20.f);
++        cabin_trim = fm::exterior::trim(boost);
+         last_boost = boost;
+     }
+     const float speaker = seat_only && in_vehicle ? cabin_trim * speech_gain :
+-                          (!in_vehicle && finished_car.valid() && !outside ? 0.f : exterior);
++                          (!in_vehicle && finished_car.valid() && !outside ? 0.f :
++                           fm::exterior::level(exterior,cabin_trim));
++    // If capture is unavailable and the car cuts power before the player is
++    // outside, bound the direct-app path too. It never received game boost.
++    // Dialogue gain is already applied to that path in the worker.
++    if(fadingExit && direct_output && enhanced && !seat_only && !portable){
++        const float cap=fm::SpotifySpeakerLevel::outside(false,g_cfg.outside_volume,
++            g_cfg.spotify_door_muffle,0.f,1.f,1.f);
++        g_engine.set_gain((std::min)(gain,cap));
++    }
      g_engine.set_spotify_speaker(speaker, enhanced && selected && in_vehicle && !fadingExit,
                                   cabin_trim * speech_gain);
 -    g_engine.set_spotify_direct(route.force_direct());
++    const auto local_car=fm::resume::classify(g_game_sound, enhanced && !youtube_source,
++        route.force_direct(),portable,follow_power,in_vehicle,selected,
++        outside && src_kind==1,g_custom_veh.valid());
++    fm::resume::context.store(local_car);
 +    g_engine.set_spotify_direct(!portable && route.force_direct());
      g_engine.set_clock_running(running);
      // Custom tuned near you (your car, or a speaker), whether playing or paused.
      // (A speaker or car radio on Custom within 40 m counts too, before its song is recognized.)
-@@ -5070,29 +5289,73 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -5070,29 +5316,74 @@ void VISE_CALL on_tick(void*, double dt)
      static bool s_tuned_request = false;
      if (!g_custom_live) s_tuned_request = false;
      if (tuned || (music.active && !same_car && (!follow_power || selected))) s_tuned_request = true;
@@ -2339,7 +2735,8 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      // Keep a native session quiet over a menu pause. The media helper can
      // return it to the desktop on a real departure or an explicit user pause.
 -    g_engine.set_spotify_native_selected(audible_route == fm::SpotifyRoute::native &&
-+    g_engine.set_spotify_native_selected(!portable && audible_route == fm::SpotifyRoute::native &&
++    g_engine.set_spotify_native_selected(!portable && (audible_route == fm::SpotifyRoute::native ||
++        (local_car!=fm::resume::Car::none && fm::radio_web::enabled())) &&
          !g_user_paused && (focused || !g_cfg.pause_unfocused));
 +    // R5 uses the native break scheduler for both timed news and random breaks.
 +    // Never start a second search or let a host read across an advert.
@@ -2402,7 +2799,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          static bool s_run[fm::kMaxExtraStations] = {};
          for (size_t i = 0; i < g_extras.size(); ++i) {
              const auto& e = g_xeng[i];
-@@ -5103,7 +5366,10 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -5103,7 +5394,10 @@ void VISE_CALL on_tick(void*, double dt)
              const bool elsewhere = our_live() && (g_cur_x >= 0 ? g_cur_x : -1) != int(i);
              const unsigned grace = e->media_source(e->station_index()) && !elsewhere ? 4000u : 1500u;
              const bool held = g_ad_hold && g_break_station == int(i) + 1;   // an ad break on it (#106)
@@ -2413,7 +2810,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
              e->set_clock_running(clock_ok);
              if (run != s_run[i]) {
                  s_run[i] = run;
-@@ -5134,6 +5400,15 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -5134,6 +5428,15 @@ void VISE_CALL on_tick(void*, double dt)
      }
      // Publish the tick only once the new play/pause state is visible.
      g_engine.heartbeat();
@@ -2429,7 +2826,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
  
      // Keep the car's own radio silent while Custom plays (hotkey mode).
      const auto muteCar = in_vehicle ? veh : g_custom_veh;
-@@ -5150,7 +5425,7 @@ void VISE_CALL on_tick(void*, double dt)
+@@ -5150,7 +5453,7 @@ void VISE_CALL on_tick(void*, double dt)
      // and your stations play through the game's radio sound too, so the built-in volume would lower them as well
      // (their own volume is already in the music): while one of them plays in your car, the built-in volume is left out.
      {
@@ -2438,7 +2835,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          if (want >= 0 && want != g_game_vol_applied) {
              fm::radio_volume_set(want / 100.0f);
              g_game_vol_applied = want;
-@@ -5362,7 +5637,12 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
+@@ -5362,7 +5665,12 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
          logf("custom-radio: no songs in %s\\music yet: Custom plays them as you add them (Multiple stations)", narrow(dir).c_str());
      // hide_uninstalled: a streaming source only appears when its app is installed (Spotify and
      // TIDAL register a URL protocol on install; the known install folders are the fallback).
@@ -2452,7 +2849,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      const bool tidal_on = g_cfg.tidal && (!g_cfg.hide_uninstalled || fm::streaming_app_installed(3));
      if (g_cfg.spotify && !spotify_on) logf("custom-radio: Spotify is not installed; its source stays hidden");
      if (g_cfg.tidal && !tidal_on) logf("custom-radio: TIDAL is not installed; its source stays hidden");
-@@ -5370,7 +5650,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
+@@ -5370,7 +5678,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
      if (spotify_on) {
          g_spotify_station = (int)stations.size();
          fm::Station sp;
@@ -2461,7 +2858,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          sp.media = 1;
          stations.push_back(std::move(sp));
      }
-@@ -5549,7 +5829,14 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
+@@ -5549,7 +5857,14 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
          for (size_t k = 0; k < stations.size(); ++k) {
              const fm::Station& st = stations[k];
              if (k < source_ids.size() && g_sources_off.count(source_ids[k])) continue;   // switched off: no station
@@ -2477,7 +2874,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
          }
      if (g_cfg.remember_position && !g_resume_song.empty() && start >= 0 && (size_t)start < source_ids.size() &&
          g_resume_source == source_ids[start]) {
-@@ -5736,6 +6023,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
+@@ -5736,6 +6051,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
          fm::radio_volume_hook_install(&logf, fm::kSliderVars[g_cfg.media_slider]);
      if (g_cfg.wheel_mode && (g_cfg.play_from_radios || g_game_sound)) fm::radio_objects_install(&logf);
      logf("custom-radio: remembered: last choice %s", g_last_custom ? "Custom" : "another station");
@@ -2485,7 +2882,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      g_engine_started = true;
  
      // Custom's own logo: drawn into the hidden Thrillbilly station's logo slot (station_icon -1).
-@@ -5784,6 +6072,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
+@@ -5784,6 +6100,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
          }
      }
  
@@ -2493,7 +2890,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      fm::overlay_bind_vise_hud(api.get());   // VISE 0.5+: the HUD draws in VISE's overlay, not in windows
      fm::overlay_set_frame_hook(&pause_menu_frame);   // the settings page while no script ticks come (#70)
      if (api.register_tick(&on_tick, nullptr, &g_tick) == VISE_OK) {
-@@ -5807,6 +6096,8 @@ VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* host)
+@@ -5807,6 +6124,8 @@ VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* host)
      { std::lock_guard<std::recursive_mutex> wait(g_pause_menu_mu); }   // a frame that was serving the page is done
      fm::overlay_unbind_vise_hud();
      if (g_tick_registered) g_host.unregister_tick(g_tick);
@@ -2502,7 +2899,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      fm::radio_volume_set(1.0f);
      g_game_vol_applied = -1;
      g_tick_registered = false;
-@@ -5841,6 +6132,7 @@ VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* host)
+@@ -5841,6 +6160,7 @@ VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* host)
      for (auto& e : g_xeng)
          if (e) { e->stop(); e.reset(); }
      fm::spotify_stop(); // also releases capture before returning
@@ -2512,7 +2909,7 @@ index 8592dfadba634f010b77f3029a1fc110594faa25..ad7f883964ddc3285033aaba48b92416
      if (g_log_file) { fclose(g_log_file); g_log_file = nullptr; }
 diff --git a/src/presence_audio.inc b/src/presence_audio.inc
 new file mode 100644
-index 0000000000000000000000000000000000000000..2e45ed4c17df8872382312cb57ea63bbef1723d0
+index 0000000000000000000000000000000000000000..1c0c1b4d84e4e3a8dba39de3d23699eccf1a0891
 --- /dev/null
 +++ b/src/presence_audio.inc
 @@ -0,0 +1,37 @@
@@ -2552,21 +2949,25 @@ index 0000000000000000000000000000000000000000..2e45ed4c17df8872382312cb57ea63bb
 +            if(engine.station_index()!=idx || track.pos_s<=0)return;
 +            fm::presence::tagged_fields(report,track);
 +        }
-+    });
++    }, sceneHeld);
 diff --git a/src/radio_engine.cpp b/src/radio_engine.cpp
-index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aadeb90dedef 100644
+index d93527bf805afd568c7729f6fec88f336d30d40e..e91aea3373f6ad4ec46e104c605edd88511bbe60 100644
 --- a/src/radio_engine.cpp
 +++ b/src/radio_engine.cpp
-@@ -22,6 +22,8 @@
+@@ -22,7 +22,12 @@
  #include <windows.h>
  #include <mmsystem.h>
  #include "spotify_route.hpp"
 +#include "youtube_car.hpp"
 +#include "radio_web.hpp"
  #include "spotify_parked_output.hpp"
++#include "ExteriorAudio.hpp"
++#include "ResumeSpeaker.hpp"
++#include "IgnitionLevel.hpp"
  #include "parked_volume.hpp"
  #include <winhttp.h>
-@@ -795,6 +797,7 @@ void RadioEngine::start(LogFn log, std::vector<Station> stations, std::vector<st
+ #include <objbase.h>
+@@ -795,6 +800,7 @@ void RadioEngine::start(LogFn log, std::vector<Station> stations, std::vector<st
  {
      log_ = log;
      stations_ = std::move(stations);
@@ -2574,7 +2975,7 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
      if ((int)stations_.size() > kMaxStations) stations_.resize(kMaxStations);
      stations_.reserve(kMaxStations);
      for (auto& hidden : off_) hidden = false;
-@@ -851,6 +854,7 @@ int RadioEngine::add_station(Station s)
+@@ -851,6 +857,7 @@ int RadioEngine::add_station(Station s)
          std::lock_guard<std::mutex> yl(yt_mu_);
          yt_[n].reset();
      }
@@ -2582,7 +2983,7 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
      stations_.push_back(std::move(s));   // within the reserved room: nothing moves
      nst_.store(n + 1, std::memory_order_release);
      return n;
-@@ -1000,6 +1004,7 @@ void RadioEngine::change_volume(int d) { volume_ = std::clamp(volume_.load() + d
+@@ -1000,6 +1007,7 @@ void RadioEngine::change_volume(int d) { volume_ = std::clamp(volume_.load() + d
  
  std::wstring RadioEngine::station_name(int i) const
  {
@@ -2590,16 +2991,53 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
      return (i >= 0 && i < count()) ? stations_[i].name : L"";
  }
  
-@@ -1172,7 +1177,7 @@ void RadioEngine::worker()
+@@ -1148,12 +1156,14 @@ void RadioEngine::worker()
+     SpotifyParkedOutput parked_out;
+     SpotifyHandoff handoff;
+     SpotifyCabinStart ignition;
++    IgnitionLevel startup;
+     SpotifySpeakerLevel speaker_level;
+     bool cabin_playing = false;
+     bool parked_reading = false;
+     unsigned long long prepare_after = 0;
+     unsigned parked_depth = 0;
+     const auto stop_parked = [&](bool resume) {
++        if (!resume) startup.clear();
+         if (!parked_reading) {
+             if (parked_out.prepared()) parked_out.close();
+             return;
+@@ -1167,18 +1177,29 @@ void RadioEngine::worker()
+         const bool drain_first = resume && !cabin_playing && parked_depth <= 800;
+         const bool was_cabin = cabin_playing;
+         const auto drains = parked_out.queue_drains();
++        const auto gap=parked_out.worst_gap_ms(), shorts=parked_out.short_reads();
+         cabin_playing = false;
+         if (drain_first) {
              parked_out.close(true);
              if (parked_depth < 780) Sleep(10);
          }
 -        game_feed_end_parked(resume);
++        // Set the reader level before the first block is available. Only
++        // the first seated YouTube Music start can arm this fade.
++        const bool fade_in = resume && was_cabin && startup.waiting();
++        if (fade_in) game_feed_set_spotify_gain(0.f, feed_);
 +        game_feed_end_parked(resume, feed_);
          if (!drain_first) parked_out.close(resume);
++        if (fade_in) {
++            startup.handoff(GetTickCount64());
++            if (log_) log_("vice-air: ignition handed to game radio, fade %u ms", IgnitionLevel::fade_ms);
++        }
          reported_reader = false;
          if (log_) log_(resume ? (was_cabin ? "spotify: ignition handoff to Custom on same capture"
-@@ -1191,13 +1196,28 @@ void RadioEngine::worker()
+                                            : "spotify: buffered handoff back to Custom")
+                               : "spotify: buffered audio stopped");
+         if (log_ && drains) log_("spotify: parked output queue emptied before refill %u time(s)", drains);
++        if(log_)log_("vice-air: local speaker %s, max refill gap %u ms, short reads %u, queue drains %u",
++                     was_cabin?"ignition":"parked",gap,shorts,drains);
+     };
+     // Drop queued live samples before a direct handoff. spotcap_set(false)
+     // also fences in-flight Windows capture packets from the old route.
+@@ -1191,13 +1212,30 @@ void RadioEngine::worker()
          }
          // Only base and per-car volume go into the ring. The envelope is
          // applied at read time so speech need not wait for the 800 ms lead.
@@ -2622,6 +3060,8 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
 +        if (playlist_out.active()) {
 +            playlist_out.close(drain);
 +            game_feed_end_parked(resume, feed_);
++            if(log_)log_("vice-air: local playlist speaker, max refill gap %u ms, short reads %u, queue drains %u",
++                         playlist_out.worst_gap_ms(),playlist_out.short_reads(),playlist_out.queue_drains());
 +        }
 +        playlist_level = {};
 +    };
@@ -2629,7 +3069,7 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
      Leveler lev;
      LevelConfig track_level;
      bool lev_known = true;                // the playing song's gain is known (or it isn't leveled)
-@@ -1209,6 +1229,15 @@ void RadioEngine::worker()
+@@ -1209,6 +1247,15 @@ void RadioEngine::worker()
          const int gen = station_gen_.load();
          const int st = station_.load();
          const bool spot = is_spotify(st);
@@ -2645,9 +3085,18 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
          // Do not subtract a newer heartbeat from an older clock sample.
          const auto tick = hb_ms_.load();
          const auto sampled = GetTickCount64();
-@@ -1231,6 +1260,28 @@ void RadioEngine::worker()
+@@ -1229,8 +1276,36 @@ void RadioEngine::worker()
+         const bool play = requested && playing_ && age_ms <= kAppHitchMs;
+         // The streaming apps are shared: one engine steers them (see engine_set_media_owner, PR #128).
          const bool media_owner = g_media_owner.load() == feed_;
-         if (spot && !media_owner) { Sleep(50); continue; }   // another station's engine has the apps now
+-        if (spot && !media_owner) { Sleep(50); continue; }   // another station's engine has the apps now
++        if (spot && !media_owner) {
++            // Release only this feed's local output. The new owner controls
++            // the shared player and its capture settings.
++            if(parked_reading || parked_out.prepared())stop_parked(false);
++            handoff={};ignition={};startup.clear();native_lease=false;
++            Sleep(50);continue;
++        }
          if (media_owner) {
 +        const bool web=radio_web::prefer.load();
 +        if(web!=radio_web::enabled() || (web && sampled>=web_check)){
@@ -2674,7 +3123,26 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
              if (!play || media != spot_media || st != order_station) {
                  stop_parked(false);
                  handoff = {};
-@@ -1294,8 +1345,8 @@ void RadioEngine::worker()
+@@ -1277,8 +1352,17 @@ void RadioEngine::worker()
+             const auto signal_at = healthy ? spotcap_signal_ms() : 0;
+             const auto step_at = GetTickCount64();
+             const bool seated = spotify_seated_.load();
++            const auto car=fm::resume::context.load();
++            const bool carBridge=fm::resume::protectedRoute(car,feed_,radio_web::enabled(),game_feed_.load(),bridge);
++            const bool outsideStart=carBridge && car==fm::resume::Car::outside && !seated;
++            // Never carry an ignition adjustment into an exit, another
++            // player, a manual direct route or a parked speaker takeover.
++            if (!seated || !game_source || follow || media!=1 || !radio_web::enabled() ||
++                (bridge && !startup.waiting())) startup.clear();
+             if (play && media == 1) {
+-                ignition.update(step_at, bridge, seated, game_source && !capture_watch.failed() &&
++                // An automatic pause flushes the old ring. Re-prime from
++                // fresh packets when returning on foot to this specific car.
++                ignition.update(step_at, bridge, fm::resume::mayPrime(seated,car,carBridge), game_source && !capture_watch.failed() &&
+                     (!matched || sp.desktop_app) && !(capture_target == 1 && spotcap_failed(1)));
+             }
+             // Reserve headers during native playback. Preparing the device
+@@ -1294,17 +1378,24 @@ void RadioEngine::worker()
              if (ignition.pending && healthy && parked_out.prepared() && signal_at &&
                  step_at >= signal_at && step_at-signal_at<=500) {
                  unsigned depth=0;
@@ -2683,18 +3151,29 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
 +                if (game_feed_start_cabin(&depth, feed_) || (game_audio_custom_heard(100, feed_) &&
 +                    game_feed_begin_parked(&depth, nullptr, feed_))) {
                      ignition.finish();
-                     if (parked_out.open()) {
-                         parked_reading=cabin_playing=true;
-@@ -1304,7 +1355,7 @@ void RadioEngine::worker()
+-                    if (parked_out.open()) {
+-                        parked_reading=cabin_playing=true;
++                    if (parked_out.open(outsideStart ? SpotifyParkedOutput::Start::from_car :
++                                        SpotifyParkedOutput::Start::fresh)) {
++                        parked_reading=true;
++                        cabin_playing=!outsideStart;
++                        startup.begin(cabin_playing && seated && carBridge &&
++                                      car==fm::resume::Car::transition,step_at);
++                        if (log_ && startup.waiting())
++                            log_("vice-air: priming ignition silently, quiet fallback after %u ms", IgnitionLevel::wait_ms);
+                         parked_depth=depth;
+                         reported_reader=false;
                          speaker_level={};
-                         if(log_) log_("spotify: waiting for ignition on buffered speaker (%u ms)", depth);
+-                        if(log_) log_("spotify: waiting for ignition on buffered speaker (%u ms)", depth);
++                        if(log_ && !outsideStart)log_("spotify: waiting for ignition on buffered speaker (%u ms)", depth);
++                        if(log_ && outsideStart)log_("vice-air: parked speaker resumed with fresh capture (%u ms)",depth);
                      } else {
 -                        game_feed_end_parked(false);
 +                        game_feed_end_parked(false, feed_);
                          handoff.attempted=true;
                      }
                  }
-@@ -1317,7 +1368,7 @@ void RadioEngine::worker()
+@@ -1317,22 +1408,26 @@ void RadioEngine::worker()
              } else if (move == SpotifyHandoff::start) {
                  unsigned depth = 0;
                  if (parked_out.open(SpotifyParkedOutput::Start::from_car) &&
@@ -2702,26 +3181,77 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
 +                    game_feed_begin_parked(&depth, &cursor_age, feed_)) {
                      parked_reading = true;
                      cabin_playing = false;
++                    startup.clear();
                      parked_depth = depth;
-@@ -1332,7 +1383,7 @@ void RadioEngine::worker()
+                     speaker_level = {};
+                     reported_reader = false;
+                 } else {
+                     parked_out.close();
+-                    if (log_) log_("spotify: no parked device or recent playback cursor, using Direct");
++                    if (log_) log_(carBridge ? "vice-air: no parked cursor, keeping direct output quiet" :
++                        "spotify: no parked device or recent playback cursor, using Direct");
+                 }
+             }
+             if (parked_reading) {
                  if (!seated) cabin_playing=false;
                  const float local = cabin_playing ? spotify_cabin_.load() : spotify_outside_.load();
-                 const auto level = speaker_level.follow(local,step_at);
+-                const auto level = speaker_level.follow(local,step_at);
 -                if (!parked_out.pump(level)) {
-+                if (!parked_out.pump(level, feed_)) {
++                const auto smoothed = speaker_level.follow(local,step_at);
++                const auto level = cabin_playing ? startup.speaker(smoothed,step_at) : smoothed;
++                const auto placement=cabin_playing ? SpatialParams{} : fm::exterior::bounded(spatial());
++                if (!parked_out.pump(level, feed_,placement)) {
                      stop_parked(false);
                      handoff.attempted=true;
                      if (log_) log_("spotify: local device or feed stalled, releasing buffered stream");
-@@ -1389,7 +1440,7 @@ void RadioEngine::worker()
-             const bool audible = SpotifyPower::allow_play(follow, play, can_probe, capture_watch.failed());
-             spotify_set_playback(audible, quiet || native_lease || (follow && audible)
+@@ -1358,7 +1453,7 @@ void RadioEngine::worker()
+                 capture_watch.update(stamp, sp.desktop_app, sp.playing,
+                                      started && spotcap_failed(1), signal, read || parked_out.active());
+                 if (capture_watch.failed()) {
+-                    if (log_) log_(follow ? "spotify: waiting for powered Custom audio (%s)"
++                    if (log_) log_((follow || carBridge) ? "spotify: waiting for powered Custom audio (%s)"
+                                           : "spotify: switching to direct playback (%s)", capture_watch.why());
+                 } else if (!parked_out.active() && read && signal && stamp >= signal && stamp - signal < 500 && !reported_reader) {
+                     if (stamp >= next_feed_note && log_) {
+@@ -1371,7 +1466,7 @@ void RadioEngine::worker()
+             spotify_fallback_ = capture_watch.failed();
+             const bool feed = native && matched && sp.desktop_app && !capture_watch.failed();
+             if (!feed || media!=1) stop_parked(false);
+-            route_capture(feed ? media : 0, base, envelope);
++            route_capture(feed ? media : 0, base, startup.powered(envelope,GetTickCount64()));
+             // Wait for session identification at the quiet capture level. A failed
+             // capture goes direct only after the old feed has been closed and flushed.
+             const bool quiet = (probe && !capture_watch.failed()) ||
+@@ -1380,16 +1475,24 @@ void RadioEngine::worker()
+             // quiet across that gap, but never acquire a lease while idle.
+             native_lease = retain_native_volume(native_lease, play, feed && media == 1,
+                 requested && media == 1 && spotify_native_selected_.load() &&
+-                game_feed_.load() && !spotify_direct_.load() && matched && sp.desktop_app);
++                game_feed_.load() && (!spotify_direct_.load() || carBridge) && matched && sp.desktop_app);
+             // In Follow mode a missing Custom decoder must not unmute the
+             // Windows player. Wait for the next real game activation.
+             // The controller discovers a desktop session only for an active
+             // playback request. Keep that probe at the quiet capture level.
+             const bool can_probe = game_source && (!matched || sp.desktop_app);
+-            const bool audible = SpotifyPower::allow_play(follow, play, can_probe, capture_watch.failed());
+-            spotify_set_playback(audible, quiet || native_lease || (follow && audible)
++            // The user's intentional portable/direct path is unchanged. If a
++            // powered-down car cannot claim a buffer, never substitute the
++            // unfiltered desktop player. Wait for a real native handoff.
++            const bool missing=carBridge && play && !parked_reading && !ignition.pending;
++            static thread_local bool wasMissing=false;
++            if(missing && !wasMissing && log_)log_("vice-air: parked speaker unavailable, direct audio suppressed");
++            wasMissing=missing;
++            const bool audible = !missing && SpotifyPower::allow_play(follow, play, can_probe, capture_watch.failed());
++            spotify_set_playback(audible, quiet || native_lease || (follow && audible) ||
++                fm::resume::holdDirect(carBridge,play,native_lease)
                  ? kSpotifyQuietVolume : (follow ? 0.f : base * envelope));
 -            const char* app = media == 2 ? "Apple Music" : media == 3 ? "TIDAL" : media == 4 ? "Media app" : "Spotify";
 +            const char* app = media == 2 ? "Apple Music" : media == 3 ? "TIDAL" : media == 4 ? "Media app" : radio_web::enabled() ? "YouTube Music" : "Spotify";
              if (sp.target != media) {
                  // The controller hasn't switched over yet: don't show the last app's song.
                  np_len_ = 0; np_pos_ = 0; seek_ms_ = 0;
-@@ -1419,6 +1470,42 @@ void RadioEngine::worker()
+@@ -1419,6 +1522,43 @@ void RadioEngine::worker()
              continue;
          }
  
@@ -2751,7 +3281,8 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
 +                }
 +                if (playlist_out.active()) {
 +                    const float target = spotify_seated_.load() ? spotify_cabin_.load() : spotify_outside_.load();
-+                    if (!playlist_out.pump(playlist_level.follow(target, sampled), feed_)) {
++                    const auto placement=spotify_seated_.load() ? SpatialParams{} : fm::exterior::bounded(spatial());
++                    if (!playlist_out.pump(playlist_level.follow(target, sampled), feed_,placement)) {
 +                        // A seek invalidates the previous cursor. A failed
 +                        // endpoint also closes itself, so release explicitly.
 +                        game_feed_end_parked(true, feed_);
@@ -2764,7 +3295,7 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
          if (!playing_ || age_ms > 300) {
              if (was_playing) { out.pause(); paused_since = std::chrono::steady_clock::now(); was_playing = false; }
              // Live streams can't really pause: drop the connection after 3 s and reconnect on resume.
-@@ -1834,12 +1921,14 @@ void RadioEngine::worker()
+@@ -1834,12 +1974,14 @@ void RadioEngine::worker()
              publish_title(src->title, src->song, src->artist, src->file);
          }
          if (got > 0) {
@@ -2781,7 +3312,7 @@ index d93527bf805afd568c7729f6fec88f336d30d40e..bcd1ac27e782a3ba1396a91333a5aade
              }
              played += got;
              np_pos_ = played;
-@@ -1879,6 +1968,8 @@ void RadioEngine::worker()
+@@ -1879,6 +2021,8 @@ void RadioEngine::worker()
              src.reset();
          }
      }
@@ -3992,34 +4523,108 @@ index 67b37034f921ab6c1859134aa994594741408760..731b03bce5238aae7cef75dcda71d425
  void spotcap_set(bool on, float gain, int target)
  {
 diff --git a/src/spotify_parked_output.hpp b/src/spotify_parked_output.hpp
-index 819bb50974a587556de42f7eeb1830c4381cab9e..6310ee3bc5dd02b410e397fca8186d6346bcdf1b 100644
+index 819bb50974a587556de42f7eeb1830c4381cab9e..5e85da2e2dfe693570a96a4059992b6f104704d7 100644
 --- a/src/spotify_parked_output.hpp
 +++ b/src/spotify_parked_output.hpp
-@@ -29,8 +29,12 @@ class SpotifyParkedOutput {
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "game_audio.hpp"
++#include "spatial_dsp.hpp"
+ #include <windows.h>
+ #include <mmsystem.h>
+ #include <algorithm>
+@@ -17,7 +18,7 @@ namespace fm {
+ class SpotifyParkedOutput {
+     static constexpr unsigned frames = 480;   // 10 ms of stereo at 48 kHz
+     static constexpr unsigned cold_attack = 7680; // 160 ms at 48 kHz
+-    static constexpr unsigned exit_attack = 1920; // 40 ms over the first four blocks
++    static constexpr unsigned exit_attack = 3840; // smooth 80 ms transition from the car
+     struct Block {
+         WAVEHDR hdr{};
+         int16_t pcm[frames * 2]{};
+@@ -29,12 +30,22 @@ class SpotifyParkedOutput {
              return pending;
          }
      };
 -    using Queue = std::array<Block, 4>;
-+    // Before ignition a late worker wake can consume more than four blocks.
-+    // Keep the shorter queue when taking over from the car's decoder.
-+    static constexpr size_t cabin_blocks = 6, handoff_blocks = 4;
-+    using Queue = std::array<Block, cabin_blocks>;
++    // 141 ms observed gap + up to one in-flight block. Reserve the full
++    // headroom from the first pump. Growing only after a drain misses that gap.
++    // The speaker consumes the existing feed lead, never waits to fill it.
++    static constexpr size_t queue_blocks = 16;
++    static constexpr unsigned block_ms = frames/48;
++    static_assert(queue_blocks*block_ms==160);
++    using Queue = std::array<Block, queue_blocks>;
++    SpatialDsp dsp_;
++    bool spatial_used_=false;
      std::unique_ptr<Queue> blocks_;
-+    size_t limit_ = cabin_blocks;
      HWAVEOUT device_ = nullptr;
      enum class State { closed, standby, playing };
      State state_ = State::closed;
-@@ -116,7 +120,9 @@ public:
-         const bool warm = prepared() && start == Start::from_car;
+     ULONGLONG last_write_ = 0;
++    ULONGLONG last_pump_ = 0;
++    unsigned worst_gap_=0, short_reads_=0;
+     unsigned ramp_ = 0, attack_ = cold_attack, queue_drains_ = 0;
+     bool queued_ = false, empty_ = true;
+     float prior_ = 0.f;
+@@ -44,15 +55,23 @@ class SpotifyParkedOutput {
+         return false;
+     }
+     static float smooth(float x) { return x * x * (3.f - 2.f * x); }
+-    void apply(int16_t* pcm, size_t count, float target) {
++    void apply(int16_t* pcm, size_t count, float target, const SpatialParams& spatial) {
+         // Music volume, per-car offset and boost were applied by the producer.
+         if (!ramp_) prior_ = target;
+-        for (size_t i = 0; i < count; ++i) {
++        auto level=[&](size_t i) {
+             const float t = smooth(float(i + 1) / float(count));
+             float gain = prior_ + (target - prior_) * t;
+             if (ramp_ < attack_) gain *= smooth(float(ramp_++) / float(attack_ - 1));
+-            for (size_t c = 0; c < 2; ++c)
+-                pcm[2*i+c] = int16_t(std::lround(pcm[2*i+c] * gain));
++            return gain;
++        };
++        // Only the local parked reader needs these effects. The game's own
++        // decoder and positional mixer already handle powered car speakers.
++        if(spatial.active || spatial_used_) {
++            spatial_used_=true;
++            dsp_.process(pcm,count,spatial,level);
++        } else for(size_t i=0;i<count;++i) {
++            const float gain=level(i);
++            for(size_t c=0;c<2;++c)pcm[2*i+c]=int16_t(std::lround(pcm[2*i+c]*gain));
+         }
+         prior_ = target;
+     }
+@@ -78,6 +97,9 @@ public:
+         if (prepared()) return true;
+         if (device_) close();
+         if (device_) return false;
++        // Allocate filters only at standby. Never allocate during a pump.
++        try { dsp_=SpatialDsp{}; dsp_.prepare(48000); spatial_used_=false; }
++        catch(const std::bad_alloc&){return false;}
+         blocks_.reset(new (std::nothrow) Queue{});
+         if (!blocks_) return false;
+         WAVEFORMATEX fmt{};
+@@ -108,6 +130,8 @@ public:
+     unsigned fade_ms() const { return attack_ / 48; }
+     bool submitted() const { return queued_; }
+     unsigned queue_drains() const { return queue_drains_; }
++    unsigned worst_gap_ms() const {return worst_gap_;}
++    unsigned short_reads() const {return short_reads_;}
+ 
+     bool open(Start start = Start::fresh) {
+         if (active()) return true;
+@@ -117,7 +141,9 @@ public:
          if (!prepare()) return false;
          attack_ = warm ? exit_attack : cold_attack;
-+        limit_ = start == Start::fresh ? cabin_blocks : handoff_blocks;
          queued_ = false;
 +        empty_ = true;
          queue_drains_ = 0;
++        last_pump_=0; worst_gap_=short_reads_=0;
          ramp_ = 0;
          prior_ = 0.f;
-@@ -125,25 +131,31 @@ public:
+         last_write_ = GetTickCount64();
+@@ -125,25 +151,35 @@ public:
          return true;
      }
  
@@ -4028,8 +4633,12 @@ index 819bb50974a587556de42f7eeb1830c4381cab9e..6310ee3bc5dd02b410e397fca8186d63
 -    bool pump(float envelope) {
 +    // Called every 5-8 ms. Never pad short reads or wait for a full queue.
 +    // A dry ring or stuck device times out.
-+    bool pump(float envelope, int feed = 0) {
++    bool pump(float envelope, int feed = 0, const SpatialParams& spatial = {}) {
          if (!active()) return false;
++        const auto now=GetTickCount64();
++        if(last_pump_ && now>=last_pump_)
++            worst_gap_=(std::max)(worst_gap_,unsigned((std::min)(ULONGLONG(60000),now-last_pump_)));
++        last_pump_=now;
          const float target = std::isfinite(envelope) ? std::clamp(envelope, 0.f, 1.f) : 0.f;
          // Count only transitions to empty before a refill, never normal
          // shutdown/drain. A drained software queue is not proof of a dropout.
@@ -4038,26 +4647,26 @@ index 819bb50974a587556de42f7eeb1830c4381cab9e..6310ee3bc5dd02b410e397fca8186d63
              ++queue_drains_;
              empty_ = true;
          }
--        for (auto& b : *blocks_) {
 +        bool paused = false;
-+        for (size_t i = 0; i < limit_; ++i) {
-+            auto& b = (*blocks_)[i];
+         for (auto& b : *blocks_) {
              if (b.busy()) continue;
 -            const size_t count = game_feed_read_parked(b.pcm, frames);
 +            const size_t count = game_feed_read_parked(b.pcm, frames, feed);
++            if (count<frames) ++short_reads_;
              if (!count) break;
              if (count > frames) return fail();
-             apply(b.pcm, count, target);
+-            apply(b.pcm, count, target);
++            apply(b.pcm, count, target, spatial);
              b.hdr.dwBufferLength = DWORD(count * 2 * sizeof(int16_t));
              b.hdr.dwFlags &= ~WHDR_DONE;
-+            // Prime the empty cabin queue in one batch so playback can't
++            // Prime an empty queue in one batch so playback can't
 +            // outrun the first write. Drivers without pause still stream.
-+            if (empty_ && limit_ == cabin_blocks)
++            if (empty_)
 +                paused = waveOutPause(device_) == MMSYSERR_NOERROR;
              if (waveOutWrite(device_, &b.hdr, sizeof(WAVEHDR)) != MMSYSERR_NOERROR)
                  return fail();
              b.pending = queued_ = true;
-@@ -151,6 +163,7 @@ public:
+@@ -151,6 +187,7 @@ public:
              last_write_ = GetTickCount64();
              if (count < frames) break;
          }
@@ -4065,12 +4674,23 @@ index 819bb50974a587556de42f7eeb1830c4381cab9e..6310ee3bc5dd02b410e397fca8186d63
          if (GetTickCount64() - last_write_ >= 500) return fail();
          return true;
      }
+@@ -160,7 +197,9 @@ public:
+         if (!device_) return;
+         if (drain) {
+             const auto start = GetTickCount64();
+-            while (pending() && GetTickCount64() - start < 80) Sleep(1);
++            // Allow the driver one completion notification after the last
++            // queued block. close(false) always skips this wait.
++            while (pending() && GetTickCount64() - start < queue_blocks*block_ms+20) Sleep(1);
+         }
+         // Do not sleep on pause, shutdown or write failure. If a driver
+         // refuses to return a header, keep its storage for the next close.
 diff --git a/src/vice_breaks.hpp b/src/vice_breaks.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..0f60e50fa822dc94f1efdf6361729452ae06a337
+index 0000000000000000000000000000000000000000..f378d4d53265aba66242e7973391bce1963e79b6
 --- /dev/null
 +++ b/src/vice_breaks.hpp
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,27 @@
 +#pragma once
 +#include "vice_news.hpp"
 +namespace viceair {
@@ -4098,7 +4718,6 @@ index 0000000000000000000000000000000000000000..0f60e50fa822dc94f1efdf6361729452
 +    static bool right(bool focused,bool handset,bool paused){return focused && !handset && !paused;}
 +};
 +}
-+
 diff --git a/src/vice_favorites.hpp b/src/vice_favorites.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..c801454dae8c57a7331918a478d4e1a6bfdaadd4
@@ -6016,10 +6635,10 @@ index 0000000000000000000000000000000000000000..b1bc68e4bacd753c0a4cc8a291abb305
 +} // namespace vicephone
 diff --git a/src/vodka_game_presence.hpp b/src/vodka_game_presence.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..648625578f6bcf11ee2fae0646ff5dccca09243e
+index 0000000000000000000000000000000000000000..8af53999ec5cca41bd8f72683ce37cd70b70e2b5
 --- /dev/null
 +++ b/src/vodka_game_presence.hpp
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,130 @@
 +#pragma once
 +#include <windows.h>
 +#include <vise_game.hpp>
@@ -6032,6 +6651,7 @@ index 0000000000000000000000000000000000000000..648625578f6bcf11ee2fae0646ff5dcc
 +#include <cstdio>
 +#include <cmath>
 +#include "Cutscene.hpp"
++#include "activity_v6.hpp"
 +
 +// Game information is limited to enums. Strings are dedicated radio metadata only.
 +namespace fm::presence {
@@ -6104,7 +6724,7 @@ index 0000000000000000000000000000000000000000..648625578f6bcf11ee2fae0646ff5dcc
 +    const double dx=a->x-b->x,dy=a->y-b->y,dz=a->z-b->z;
 +    return dx*dx + dy*dy + dz*dz <= 25.0*25.0;
 +}
-+template<typename Audio> inline void sample(const vise::game::NativeInvoker& inv,vise::NativeHandle ped,bool paused,Audio audio) {
++template<typename Audio> inline void sample(const vise::game::NativeInvoker& inv,vise::NativeHandle ped,bool paused,Audio audio,bool sceneHeld=false) {
 +    static uint64_t started=GetTickCount64(),due=0;
 +    static unsigned frames=0;
 +    if (frames<300)++frames;
@@ -6117,6 +6737,7 @@ index 0000000000000000000000000000000000000000..648625578f6bcf11ee2fae0646ff5dcc
 +    if(!h)return;
 +    auto* p=static_cast<Frame*>(MapViewOfFile(h,FILE_MAP_WRITE,0,0,sizeof(Frame)));
 +    if(p){
++        uint32_t lead=0;
 +        try {
 +            namespace N=vise::natives;
 +            using Story=vise::game::Protagonist;
@@ -6127,6 +6748,7 @@ index 0000000000000000000000000000000000000000..648625578f6bcf11ee2fae0646ff5dcc
 +                    if(id==Story::kPersCharJason)f.character=1;
 +                    else if(id==Story::kPersCharLucia)f.character=2;
 +                    if(f.character){
++                        lead=f.character; // Capture the controlled actor before v5 reports the pair.
 +                        if(together(inv,ped,f.character))f.character=3;
 +                        const auto flag=vise::story::is_mission_active(inv.host());
 +                        if(flag.has_value()) f.mode=*flag?2:1;
@@ -6138,6 +6760,7 @@ index 0000000000000000000000000000000000000000..648625578f6bcf11ee2fae0646ff5dcc
 +            // Avoid exposing partial or previous metadata if a provider failed.
 +            f={}; f.pid=GetCurrentProcessId(); f.tick=now; f.version=0x35534156;
 +        }
++        v6::publish(inv,ped,(!sceneHeld && !paused && !f.menu && f.character)?lead:0,f.pid,f.tick);
 +        if(!(InterlockedIncrement(&p->seq)&1))InterlockedIncrement(&p->seq);
 +        memcpy(&p->pid,&f.pid,sizeof(Frame)-sizeof(LONG));
 +        InterlockedIncrement(&p->seq);
@@ -6416,6 +7039,275 @@ index 0000000000000000000000000000000000000000..e5817bb86665df96974f075befb2b9ad
 +           matches("m.youtube.com") || matches("youtu.be") || matches("www.youtu.be");
 +}
 +} // namespace fm
+diff --git a/tests/ActivityTest.cpp b/tests/ActivityTest.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d3728f2daae985a52963bdcd7415606c496d4f23
+--- /dev/null
++++ b/tests/ActivityTest.cpp
+@@ -0,0 +1,251 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++// Offline only. A fake host and clock drive the real producer through process-local maps.
++#include <windows.h>
++#include <vise_game.hpp>
++#include <vise_story.hpp>
++#include <cassert>
++#include <chrono>
++#include <limits>
++static uint64_t nowMs=100000;
++#define GetTickCount64() nowMs
++#include "vodka_game_presence.hpp"
++#undef GetTickCount64
++
++namespace N=vise::natives;
++using World=vise::game::World;
++using Frame=fm::presence::Frame;
++using Activity=fm::presence::v6::Activity;
++using Motion=fm::presence::v6::Motion;
++static int stars=4,pursuers=2,hp=24,maximum=100,hour=23;
++static bool foot=true,riding=false,swapping=false,pairActive=false;
++static uint32_t actor=vise::game::Protagonist::kPersCharJason;
++static uint64_t modelKind=0,deny=0,empty=0;
++static uint64_t modelId=555;
++static float speed=25.125f;
++static int speedCalls=0;
++static bool vehicleExists=true;
++static uint32_t before=World::kWeatherThunder,after=World::kWeatherRain;
++static float blend=0.1f;
++static int extra=0;
++static vise_status_t VISE_CALL fake(void*,uint64_t hash,vise_native_ctx_v1* c) {
++    c->return_count=1;
++    if(hash==N::ENTITY::GET_ENTITY_SPEED) {
++        ++speedCalls;
++        assert(c->arg_count==2 && c->args[0]==3 && !c->args[1] && riding && vehicleExists);
++    }
++    if (hash==deny) return VISE_ERR_INVALID_ARG;
++    if (hash==empty) { c->return_count=0;return VISE_OK; }
++    auto ped=[&]{ assert(c->arg_count==2 && c->args[0]==1 && c->args[1]==0); };
++    if(hash==N::ENTITY::DOES_ENTITY_EXIST)c->returns[0]=c->args[0]!=3 || vehicleExists;
++    else if(hash==N::ENTITY::GET_ENTITY_SPEED)c->returns[0]=std::bit_cast<uint32_t>(speed);
++    else if(hash==N::PLAYER::_IS_SWITCH_PARTNER_ACTIVE)c->returns[0]=pairActive;
++    else if(hash==N::PLAYER::_GET_PLAYER_CHARACTER_SWAP_ACTIVE)c->returns[0]=swapping;
++    else if(hash==N::PLAYER::_GET_PARTNER_PLAYER_CHARACTER_HASH)c->returns[0]=vise::game::Protagonist::kPersCharLucia;
++    else if(hash==N::PLAYER::_GET_PARTNER_PED){c->return_count=2;c->returns[0]=2;}
++    else if(hash==N::ENTITY::GET_ENTITY_COORDS){c->return_count=2;c->returns[0]=std::bit_cast<uint32_t>(3.f);}
++    else if(hash==N::PLAYER::GET_PLAYER_INDEX)c->returns[0]=0;
++    else if(hash==N::PLAYER::_GET_PLAYER_CHARACTER_HASH)c->returns[0]=actor;
++    else if(hash==vise::story::mission_active_hash)c->returns[0]=0;
++    else {
++        ++extra;
++        if(hash==N::PLAYER::GET_PLAYER_WANTED_LEVEL){ped();c->returns[0]=stars;}
++        else if(hash==N::LAW::_GET_NUM_LAW_PURSUERS){ped();c->returns[0]=pursuers;}
++        else if(hash==N::ENTITY::GET_ENTITY_HEALTH){ped();c->returns[0]=hp;}
++        else if(hash==N::ENTITY::GET_ENTITY_MAX_HEALTH){ped();c->returns[0]=maximum;}
++        else if(hash==N::PED::GET_VEHICLE_PED_IS_USING){
++            assert(c->arg_count==3 && c->args[0]==1 && !c->args[1] && !c->args[2]);
++            c->return_count=2;
++            c->returns[0]=riding?3:0;
++        }
++        else if(hash==N::PED::IS_PED_ON_FOOT){ped();c->returns[0]=foot;}
++        else if(hash==N::ENTITY::GET_ENTITY_MODEL){assert(c->args[0]==3);c->returns[0]=modelId;}
++        else if(hash==N::VEHICLE::IS_THIS_MODEL_A_CAR || hash==N::VEHICLE::IS_THIS_MODEL_A_BIKE ||
++                hash==N::VEHICLE::IS_THIS_MODEL_A_BICYCLE || hash==N::VEHICLE::IS_THIS_MODEL_A_BOAT ||
++                hash==N::VEHICLE::IS_THIS_MODEL_A_HELI || hash==N::VEHICLE::IS_THIS_MODEL_A_PLANE){
++            assert(c->arg_count==1 && c->args[0]==modelId);
++            c->returns[0]=hash==modelKind;
++        }
++        else if(hash==N::CLOCK::GET_CLOCK_HOURS){assert(c->arg_count==0);c->returns[0]=hour;}
++        else if(hash==N::MISC::GET_CURR_WEATHER_STATE){
++            assert(c->arg_count==3);
++            *reinterpret_cast<uint32_t*>(c->args[0])=before;
++            *reinterpret_cast<uint32_t*>(c->args[1])=after;
++            *reinterpret_cast<float*>(c->args[2])=blend;
++        }
++        else { assert(false && "Unexpected VISE request"); return VISE_ERR_INVALID_ARG; }
++    }
++    return VISE_OK;
++}
++
++template<class T> struct Mapping {
++    HANDLE h;
++    const T* row;
++    explicit Mapping(int version) {
++        wchar_t name[72]{};
++        swprintf_s(name,L"Local\\ViceAirPresence%d-%lu",version,GetCurrentProcessId());
++        h=CreateFileMappingW(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,sizeof(T),name);
++        assert(h && GetLastError()!=ERROR_ALREADY_EXISTS);
++        row=static_cast<const T*>(MapViewOfFile(h,FILE_MAP_READ,0,0,sizeof(T)));
++        assert(row);
++    }
++    ~Mapping(){UnmapViewOfFile(row);CloseHandle(h);}
++};
++
++int main(int argc, char** argv) {
++    vise_host_api_v1 host{};
++    host.size=sizeof(host);host.abi_major=1;host.abi_minor=1;host.invoke_native=&fake;
++    host.query_capability=[](void*,vise_str_view_t,int32_t* out)->vise_status_t{*out=1;return VISE_OK;};
++    vise::game::NativeInvoker inv(&host);
++    if(argc==2 && (!strcmp(argv[1],"--managed-reader") || !strcmp(argv[1],"--managed-motion"))){
++        // The C# smoke test creates both maps for this child PID before releasing stdin.
++        // Keep synthetic values private to that test. Never use a runner's PID.
++        if(getchar()!='R')return 2;
++        if(!strcmp(argv[1],"--managed-motion")) {
++            riding=true;foot=false;modelId=0x123456780000022BULL;
++            modelKind=N::VEHICLE::IS_THIS_MODEL_A_HELI;
++        }
++        const uint64_t uptime=GetTickCount64();
++        if(uptime<22000)return 3;
++        for(int i=0;i<=300;++i) {
++            nowMs=i==300?uptime:uptime-21000;
++            fm::presence::sample(inv,{1,0},false,[](Frame& f){
++                f.playback=2;f.source=1;
++                fm::presence::media_fields(f,"Test Artist","Test Track");
++            });
++        }
++        return extra?0:4;
++    }
++    Mapping<Frame> base(5);
++    const auto& b=*base.row;
++    auto tick=[&](bool paused=false,bool scene=false,bool fail=false,bool advance=true){
++        if(advance)nowMs+=1600;
++        fm::presence::sample(inv,{1,0},paused,[&](Frame& f){
++            if(fail)throw 1;
++            f.menu=paused?2:0;
++        },scene);
++    };
++    for(int i=0;i<302;++i)tick();
++    assert(b.character==1 && b.mode==1 && !extra);
++    auto benchmark=[&](const char* name){
++        using Clock=std::chrono::steady_clock;
++        constexpr int count=5000;
++        const auto start=Clock::now();
++        for(int i=0;i<count;++i)tick();
++        const auto elapsed=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
++        printf("%s %d simulated producer polls %.2f ms total %.2f us/poll\n",name,count,elapsed/1000.,elapsed/count);
++    };
++    benchmark("v5 alone");
++    assert(!extra);
++    Mapping<Activity> sidecar(6);
++    const auto& a=*sidecar.row;
++    tick();
++    assert(a.seq==2 && a.pid==b.pid && a.tick==b.tick && a.tick==nowMs && a.version==0x36534156);
++    assert(a.stars==4 && a.pursuit==1 && a.health==24 && a.transport==1 && a.hour==23 && a.weather==4 && a.actor==1);
++    const auto count=extra;
++    tick(false,false,false,false);
++    assert(a.seq==2 && count==extra);
++    auto blank=[&]{
++        assert(a.tick==nowMs && a.tick==b.tick && !(a.seq&1));
++        assert(a.stars==-1 && a.pursuit==-1 && a.health==-1 && !a.transport && a.hour==-1 && !a.weather && !a.actor);
++    };
++    tick(true);blank();assert(b.menu==2);
++    tick(false,true);blank();assert(b.character==1);
++    tick(false,false,true);blank();assert(!b.character);
++    swapping=true;tick();blank();swapping=false;
++    actor=123;tick();blank();
++    actor=vise::game::Protagonist::kPersCharJason;pairActive=true;tick();assert(a.actor==1 && b.character==3 && a.health==24);pairActive=false;
++    actor=vise::game::Protagonist::kPersCharLucia;tick();assert(a.actor==2 && b.character==2);
++    stars=6;pursuers=0;tick();assert(a.stars==6 && !a.pursuit);
++    stars=1;pursuers=2;tick();assert(a.stars==1 && a.pursuit==1);
++    deny=N::LAW::_GET_NUM_LAW_PURSUERS;tick();assert(a.stars==1 && a.pursuit==-1);deny=0;
++    for(int bad : {-1,7,99}){stars=bad;tick();assert(a.stars==-1 && a.pursuit==-1);}
++    stars=0;tick();assert(!a.stars && !a.pursuit);
++    hp=50;maximum=200;tick();assert(a.health==25);
++    hp=49;tick();assert(a.health==24);
++    hp=0;tick();assert(a.health==0);
++    maximum=0;tick();assert(a.health==-1);
++    maximum=100;hp=101;tick();assert(a.health==-1);
++    hp=-1;tick();assert(a.health==-1);
++    hp=100;tick();assert(a.health==100);
++    empty=N::ENTITY::GET_ENTITY_HEALTH;tick();assert(a.health==-1);empty=0;
++    hour=24;blend=.5f;tick();assert(a.hour==-1 && !a.weather);
++    hour=0;blend=.9f;tick();assert(!a.hour && a.weather==3);
++    after=World::kWeatherSun;tick();assert(a.weather==1);
++    after=World::kWeatherFog;tick();assert(a.weather==5);
++    after=World::kWeatherSnow;tick();assert(a.weather==6);
++    after=999;tick();assert(!a.weather);
++    deny=N::MISC::GET_CURR_WEATHER_STATE;tick();assert(!a.weather);deny=0;
++    foot=false;tick();assert(!a.transport);
++    riding=true;tick();assert(a.transport==2);
++    for (uint64_t id : {555ULL, 0x123456780000022BULL}) {
++        modelId=id;
++        modelKind=N::VEHICLE::IS_THIS_MODEL_A_CAR;tick();assert(a.transport==3);
++        modelKind=N::VEHICLE::IS_THIS_MODEL_A_BIKE;tick();assert(a.transport==4);
++        modelKind=N::VEHICLE::IS_THIS_MODEL_A_BICYCLE;tick();assert(a.transport==4);
++        modelKind=N::VEHICLE::IS_THIS_MODEL_A_BOAT;tick();assert(a.transport==5);
++        modelKind=N::VEHICLE::IS_THIS_MODEL_A_HELI;tick();assert(a.transport==6);
++        modelKind=N::VEHICLE::IS_THIS_MODEL_A_PLANE;tick();assert(a.transport==6);
++    }
++    deny=N::PED::GET_VEHICLE_PED_IS_USING;tick();assert(!a.transport);
++    assert(!speedCalls);
++    deny=0;riding=false;foot=true;stars=4;after=World::kWeatherThunder;hour=23;hp=24;
++    actor=vise::game::Protagonist::kPersCharJason;
++    benchmark("v5 + v6");
++    {
++        Mapping<Motion> optional(7);
++        const auto& m=*optional.row;
++        auto verify=[&](int kind,int cms,int controlled=1) {
++            assert(m.pid==b.pid && m.pid==a.pid && m.tick==nowMs && m.tick==a.tick && m.tick==b.tick);
++            assert(m.version==0x37534156 && m.seq && !(m.seq&1));
++            assert(m.actor==a.actor && m.actor==controlled);
++            assert(m.transport==kind && a.transport==(kind>=7?6:kind));
++            assert(m.speedCms==cms);
++        };
++        tick();verify(1,-1);assert(!speedCalls);
++        riding=true;foot=false;
++        for(uint64_t id : {555ULL,0x123456780000022BULL}) {
++            modelId=id;
++            auto vehicleTest=[&](uint64_t native,int kind) {
++                const int prior=speedCalls;
++                modelKind=native;tick();verify(kind,2513);
++                assert(speedCalls==prior+1);
++                tick(false,false,false,false);
++                assert(speedCalls==prior+1);
++            };
++            vehicleTest(0,2);
++            vehicleTest(N::VEHICLE::IS_THIS_MODEL_A_CAR,3);
++            vehicleTest(N::VEHICLE::IS_THIS_MODEL_A_BIKE,4);
++            vehicleTest(N::VEHICLE::IS_THIS_MODEL_A_BICYCLE,4);
++            vehicleTest(N::VEHICLE::IS_THIS_MODEL_A_BOAT,5);
++            vehicleTest(N::VEHICLE::IS_THIS_MODEL_A_PLANE,7);
++            vehicleTest(N::VEHICLE::IS_THIS_MODEL_A_HELI,8);
++        }
++        speed=0;tick();verify(8,0);
++        speed=500;tick();verify(8,50000);
++        for(float invalid : {-1.f,500.001f,std::numeric_limits<float>::quiet_NaN(),
++                             std::numeric_limits<float>::infinity(),-std::numeric_limits<float>::infinity()}){
++            speed=invalid;tick();verify(8,-1);
++        }
++        speed=80;
++        deny=N::ENTITY::GET_ENTITY_SPEED;tick();verify(8,-1);deny=0;
++        empty=N::ENTITY::GET_ENTITY_SPEED;tick();verify(8,-1);empty=0;
++        deny=N::ENTITY::GET_ENTITY_MODEL;tick();verify(2,8000);deny=0;
++        const int total=speedCalls;
++        vehicleExists=false;tick();verify(0,-1);vehicleExists=true;
++        deny=N::PED::GET_VEHICLE_PED_IS_USING;tick();verify(0,-1);deny=0;
++        tick(true);verify(0,-1,0);assert(b.menu==2);
++        tick(false,true);verify(0,-1,0);
++        tick(false,false,true);verify(0,-1,0);
++        swapping=true;tick();verify(0,-1,0);swapping=false;
++        actor=123;tick();verify(0,-1,0);
++        assert(speedCalls==total);
++        actor=vise::game::Protagonist::kPersCharLucia;
++        tick();verify(8,8000,2);
++        riding=false;foot=true;tick();verify(1,-1,2);
++    }
++    const int disconnected=speedCalls;
++    riding=true;foot=false;tick();
++    assert(speedCalls==disconnected && a.transport==6 && b.character==2);
++    puts("PASS: v7 exact 32-byte map, speed bounds, absent and invalid values, wide model IDs, aircraft, suppression and old-reader fallback");
++    puts("PASS: v6 optional map, matching v5 ticks, reset, identity, wanted, pursuit, health, transport, clock, weather and missing natives");
++}
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index d941c1e52361d143d749c389434f9c6a54a85dea..cea23e30380dd81caa213a6f799106d54362131d 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -60,6 +60,7 @@ if(GTA6CR_VISE_INCLUDE)
+ endif()
+ foreach(check IN LISTS radio_checks)
+     add_executable(gta6cr_${check} ${check}_test.cpp)
++    target_include_directories(gta6cr_${check} PRIVATE ../src)
+     target_compile_features(gta6cr_${check} PRIVATE cxx_std_20)
+     target_compile_options(gta6cr_${check} PRIVATE /utf-8 /UNDEBUG)
+     target_compile_definitions(gta6cr_${check} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 diff --git a/tests/CutsceneTest.cpp b/tests/CutsceneTest.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..a8f820ae85ff743cfbc4f9b159c95faf5fc3002d
@@ -6452,6 +7344,188 @@ index 0000000000000000000000000000000000000000..a8f820ae85ff743cfbc4f9b159c95faf
 +        assert(!sample(start+800,false) && gate.allow(ready)==ready);
 +    }
 +    puts("PASS: scene edges, camera gaps, unavailable signal, and 64 manual, menu, call, focus and tuning combinations");
++}
+diff --git a/tests/ExteriorTest.cpp b/tests/ExteriorTest.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..506fa1e6deffcd8975eabdafd6cd24b23b38b27a
+--- /dev/null
++++ b/tests/ExteriorTest.cpp
+@@ -0,0 +1,74 @@
++#include "ExteriorAudio.hpp"
++#include "parked_volume.hpp"
++#include "spotify_dialogue.hpp"
++#include <cassert>
++#include <cstdio>
++#include <limits>
++#include <numbers>
++using namespace fm;
++using namespace fm::exterior;
++// Pure synthetic input into the project's actual DSP. No device or music.
++double response(double freq,SpatialParams sp) {
++    SpatialDsp dsp; dsp.prepare(48000);
++    double energy=0; int samples=0;
++    for(int b=0;b<70;++b){
++        int16_t pcm[960]{};
++        for(int i=0;i<480;++i){
++            double p=2*std::numbers::pi*freq*(480*b+i)/48000.;
++            pcm[i*2]=pcm[i*2+1]=int16_t(24000*std::sin(p));
++        }
++        dsp.process(pcm,480,sp,[](size_t){return .5f;});
++        for(auto s:pcm){
++            assert(std::abs(int(s))<32767);
++            if(b>=40){energy+=double(s)*s; ++samples;}
++        }
++    }
++    return std::sqrt(energy/samples);
++}
++int main(){
++    constexpr float eps=.0001f;
++    const float old=SpotifySpeakerLevel::outside(false,.70f,35,0,1,1);
++    const float current=level(old,trim(6));
++    assert(std::abs(old-.455f)<eps && std::abs(current-.22804f)<eps);
++    assert(std::abs(current*std::pow(10.f,.3f)-old)<eps && trim(-6)==1 && trim(0)==1);
++    assert(level(.5f,1.f)==.5f && level(2.f,2.f)==1 && level(NAN,1.f)==0);
++    float prior=1;
++    for(int i=0;i<=2600;++i){
++        float g=parked_spotify_gain(.01f*i,25,.7f,false);
++        float gain=level(SpotifySpeakerLevel::outside(true,.7f,35,g,.65f,1.f),trim(6));
++        float quiet=level(SpotifySpeakerLevel::outside(true,.7f,35,g,.65f,.25f),trim(6));
++        assert(gain<=prior && gain>=0 && gain<=current+eps && std::abs(gain*.25f-quiet)<eps);
++        if(i>=2500)assert(gain==0);
++        prior=gain;
++    }
++    SpatialParams parked{true,0,1,.5f,.4f,0};
++    auto closed=door(parked,.65f,35,.5f), opened=door(parked,1.f,35,.5f);
++    assert(!door({},.65f,35,.5f).active && door(parked,1.f,0,.5f).muffle==.5f);
++    assert(std::abs(closed.muffle-.5f)<eps && opened.muffle<closed.muffle);
++    auto damaged=bounded({true,NAN,5.f,INFINITY,-2,2});
++    assert(damaged.pan==0 && damaged.point==1 && damaged.muffle==0 && damaged.device==0 && damaged.room==1);
++    const double dry=response(8000,{}), high=response(8000,closed), open=response(8000,opened);
++    const double low=response(400,closed), lowDry=response(400,{});
++    assert(high/dry<.4 && open>high*1.4 && low/lowDry>.70);
++    std::printf("PASS exterior gain %.4f -> %.4f at +6 dB, 25 m falloff, single duck; closed 8 kHz %.1f dB, open %.1f dB, closed 400 Hz %.1f dB\n",
++        old,current,20*std::log10(high/dry),20*std::log10(open/dry),20*std::log10(low/lowDry));
++    assert(holdCustom(true,.74,4,4) && !holdCustom(true,.75,4,4) && !holdCustom(false,.03,4,4) && !holdCustom(true,.04,5,4));
++    assert(speechHold(.6,false,15,3000)==.6 && speechHold(.6,true,100,3000)==.6 &&
++           speechHold(.6,true,25,0)==.6 && speechHold(.6,true,25,3000)==3.);
++    SpotifyDialogue d;
++    auto step=[&](int request,bool speech){
++        auto g=d.mix(true,.05,[&]{return request;},{120,600,900});
++        d.remaining=speechHold(d.remaining,speech,d.requested,3000);
++        return g;
++    };
++    for(int i=0;i<8;++i)step(25,true);
++    for(int i=0;i<52;++i)assert(std::abs(step(-1,false)-.25f)<eps);
++    for(int i=0;i<6;++i)step(25,true);
++    for(int i=0;i<58;++i)assert(std::abs(step(-1,false)-.25f)<eps);
++    for(int i=0;i<22;++i)step(-1,false);
++    assert(!d.low());
++    for(int i=0;i<6;++i)step(15,false);
++    for(int i=0;i<31;++i)step(-1,false);
++    assert(!d.low());
++    std::puts("PASS same-car blank grace, speech gaps, call timing, recovery and invalid samples");
++}
+diff --git a/tests/ResumeTest.cpp b/tests/ResumeTest.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..599f1669a95cd2336b2e58dc2bf589f4034f2903
+--- /dev/null
++++ b/tests/ResumeTest.cpp
+@@ -0,0 +1,96 @@
++#include "ResumeSpeaker.hpp"
++#include "IgnitionLevel.hpp"
++#include "spotify_route.hpp"
++#include "spotify_capture.hpp"
++#include "game_audio.cpp"
++#include <cassert>
++#include <cstdio>
++
++int main(){
++    using namespace fm;
++    using namespace fm::resume;
++    for(unsigned bits=0;bits<256;bits++){
++        bool game=bits&1,app=bits&2,bridge=bits&4,portable=bits&8,follow=bits&16;
++        bool seated=bits&32,selected=bits&64,car=bits&128;
++        const auto c=classify(game,app,bridge,portable,follow,seated,selected,car,car);
++        assert((c!=Car::none)==(game && app && bridge && !portable && !follow && (seated?selected:car)));
++        assert(!protectedRoute(c,1,true,true,true) && !protectedRoute(c,0,false,true,true));
++        assert(!protectedRoute(c,0,true,false,true) && !protectedRoute(c,0,true,true,false));
++        assert(!mayPrime(false,c,false));
++    }
++    auto outside=classify(true,true,true,false,false,false,false,true,true);
++    auto car=protectedRoute(outside,0,true,true,true);
++    assert(outside==Car::outside && car);
++    assert(classify(true,true,true,false,false,false,false,true,false)==Car::none);
++    assert(classify(true,true,true,false,false,true,true,false,true)==Car::transition);
++    SpotifyCabinStart old, resumed;
++    assert(!old.update(100,true,false,true)); // original post-menu failure on foot
++    assert(resumed.update(100,true,mayPrime(false,outside,car),true));
++    assert(resumed.update(400,true,mayPrime(true,Car::transition,true),true));
++    assert(resumed.update(2599,true,true,true));
++    assert(!resumed.update(2600,true,true,true) && !resumed.update(2601,true,true,true));
++    assert(holdDirect(car,true,false) && !holdDirect(false,true,true));
++    assert(holdDirect(car,false,true) && !holdDirect(car,false,false));
++    assert(retain_native_volume(true,false,false,true) && !retain_native_volume(true,false,false,false));
++    std::puts("PASS reproduced old on-foot resume failure, guarded restart and timeout, 256 route combinations");
++
++    // Drive the actual feed on the interrupted path. The old flush and all
++    // pre-pause PCM must remain unreadable. Only new capture may be claimed.
++    g_on=true;
++    unsigned depth=0;
++    std::vector<int16_t> pcm(48000*2,1000);
++    game_feed_flush();game_feed_set_live(true);
++    game_feed_push(pcm.data(),22000,kRate,1.f);
++    assert(game_feed_start_cabin(&depth));
++    game_feed_end_parked(false); game_feed_flush();game_feed_set_live(false);
++    assert(!game_feed_start_cabin(&depth));
++    resumed={};
++    assert(resumed.update(5000,true,mayPrime(false,outside,car),true));
++    game_feed_flush();game_feed_set_live(true);
++    std::fill(pcm.begin(),pcm.end(),-1000);
++    game_feed_push(pcm.data(),17279,kRate,1.f);
++    assert(!game_feed_start_cabin(&depth));
++    game_feed_push(pcm.data(),1,kRate,1.f);
++    assert(game_feed_start_cabin(&depth) && depth==360);
++    resumed.finish();
++    assert(!game_feed_start_cabin(nullptr));
++    int16_t in[960]={};
++    assert(game_feed_read_parked(in,480)==480 && in[958]<0);
++    SpotifyHandoff transfer;
++    assert(transfer.update(5400,true,true,true,5380,false)==SpotifyHandoff::keep);
++    assert(transfer.update(5500,false,true,true,5480,true)==SpotifyHandoff::keep);
++    assert(transfer.update(5589,false,true,true,5560,true)==SpotifyHandoff::keep);
++    assert(transfer.update(5590,false,true,true,5580,true)==SpotifyHandoff::resume);
++    game_feed_end_parked(true);
++    assert(!game_feed_read_parked(in,480));
++    assert(transfer.update(5600,false,true,false,5590,true)==SpotifyHandoff::idle);
++    std::puts("PASS pause, cold restart at 360ms with new PCM only, fresh reader and single powered handback");
++
++    // Exercise the live feed's real read/return cursor. The reader must be
++    // silent from the first block, including the handoff's 90ms grace time.
++    game_feed_flush();game_feed_set_live(true);
++    game_feed_push(pcm.data(),42000,kRate,1.f);
++    auto cursor=game_feed_reader_start(kRate);
++    assert(game_feed_start_cabin(&depth));
++    IgnitionLevel start;
++    start.begin(protectedRoute(Car::transition,0,true,true,true),1000);
++    SpotifyHandoff actual;
++    assert(actual.update(4900,false,true,true,4890,true)==SpotifyHandoff::keep);
++    assert(actual.update(4989,false,true,true,4970,true)==SpotifyHandoff::keep);
++    assert(start.speaker(.5f,4989)==0.f);
++    assert(game_feed_read_parked(in,480)==480 && in[0]<0);
++    assert(game_feed_peek(&cursor,in,480)==0);
++    assert(actual.update(4990,false,true,true,4970,true)==SpotifyHandoff::resume);
++    game_feed_set_spotify_gain(0.f);
++    game_feed_end_parked(true);
++    start.handoff(5150);
++    for(unsigned ms=0;ms<=360;ms+=10){
++        float speech=ms>=140 && ms<200?.25f:1.f;
++        float expected=start.powered(speech,5150+ms);
++        game_feed_set_spotify_gain(expected);
++        assert(game_feed_peek(&cursor,in,480)==480);
++        if(!ms)for(auto value:in)assert(value==0);
++        assert(std::abs(in[958]+1000.f*expected)<1.5f);
++    }
++    std::puts("PASS live feed silent first decoder block, continuous cursor, speech duck and full gain at 350ms");
 +}
 diff --git a/tests/WorldTest.cpp b/tests/WorldTest.cpp
 new file mode 100644
@@ -7295,6 +8369,235 @@ index 0000000000000000000000000000000000000000..431488c59dc2021f38371aa845c41751
 +    assert(run(882,200,44,.02)==1 && s.rate==44100);
 +    std::puts("PASS capture-rate transitions, pauses, discontinuities, slow deliveries and alternate packet sizes");
 +}
+diff --git a/tests/reference/spotify_parked_output.hpp b/tests/reference/spotify_parked_output.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..6be21a02185bb14849284ea4212bea6a2e8a0d18
+--- /dev/null
++++ b/tests/reference/spotify_parked_output.hpp
+@@ -0,0 +1,223 @@
++#pragma once
++
++#include "game_audio.hpp"
++#include "spatial_dsp.hpp"
++#include <windows.h>
++#include <mmsystem.h>
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstdint>
++#include <memory>
++#include <new>
++
++namespace fm {
++
++// Worker-owned output for the time the game has no active Custom decoder.
++// The feed owns the parked cursor and all handoffs. Never flush or seek it here.
++class SpotifyParkedOutput {
++    static constexpr unsigned frames = 480;   // 10 ms of stereo at 48 kHz
++    static constexpr unsigned cold_attack = 7680; // 160 ms at 48 kHz
++    static constexpr unsigned exit_attack = 3840; // smooth 80 ms transition from the car
++    struct Block {
++        WAVEHDR hdr{};
++        int16_t pcm[frames * 2]{};
++        bool prepared = false, pending = false;
++        bool busy() {
++            // WinMM updates dwFlags after waveOutWrite returns.
++            const volatile WAVEHDR& status = hdr;
++            if (pending && (status.dwFlags & WHDR_DONE)) pending = false;
++            return pending;
++        }
++    };
++    // Cover short worker stalls outside the car without adding latency to game audio.
++    static constexpr size_t cabin_blocks = 6, handoff_blocks = 8;
++    using Queue = std::array<Block, handoff_blocks>;
++    SpatialDsp dsp_;
++    bool spatial_used_=false;
++    std::unique_ptr<Queue> blocks_;
++    size_t limit_ = cabin_blocks;
++    HWAVEOUT device_ = nullptr;
++    enum class State { closed, standby, playing };
++    State state_ = State::closed;
++    ULONGLONG last_write_ = 0;
++    ULONGLONG last_pump_ = 0;
++    unsigned worst_gap_=0, short_reads_=0;
++    unsigned ramp_ = 0, attack_ = cold_attack, queue_drains_ = 0;
++    bool queued_ = false, empty_ = true;
++    float prior_ = 0.f;
++
++    bool pending() {
++        for (auto& b : *blocks_) if (b.busy()) return true;
++        return false;
++    }
++    static float smooth(float x) { return x * x * (3.f - 2.f * x); }
++    void apply(int16_t* pcm, size_t count, float target, const SpatialParams& spatial) {
++        // Music volume, per-car offset and boost were applied by the producer.
++        if (!ramp_) prior_ = target;
++        auto level=[&](size_t i) {
++            const float t = smooth(float(i + 1) / float(count));
++            float gain = prior_ + (target - prior_) * t;
++            if (ramp_ < attack_) gain *= smooth(float(ramp_++) / float(attack_ - 1));
++            return gain;
++        };
++        // Only the local parked reader needs these effects. The game's own
++        // decoder and positional mixer already handle powered car speakers.
++        if(spatial.active || spatial_used_) {
++            spatial_used_=true;
++            dsp_.process(pcm,count,spatial,level);
++        } else for(size_t i=0;i<count;++i) {
++            const float gain=level(i);
++            for(size_t c=0;c<2;++c)pcm[2*i+c]=int16_t(std::lround(pcm[2*i+c]*gain));
++        }
++        prior_ = target;
++    }
++    bool fail() { close(); return false; }
++
++public:
++    SpotifyParkedOutput() = default;
++    SpotifyParkedOutput(const SpotifyParkedOutput&) = delete;
++    SpotifyParkedOutput& operator=(const SpotifyParkedOutput&) = delete;
++    ~SpotifyParkedOutput() {
++        close();
++        // A broken driver can reject even reset + unprepare. Never free
++        // memory it still owns. Normal and transient failures reclaim it.
++        if (device_ && blocks_)
++            for (auto& b : *blocks_) if (b.prepared) { (void)blocks_.release(); break; }
++    }
++    bool prepared() const { return state_ != State::closed; }
++    bool active() const { return state_ == State::playing; }
++
++    // Reserve the device and headers during native playback. Nothing is
++    // read from the ring or sent to waveOut until open() and the first pump.
++    bool prepare() {
++        if (prepared()) return true;
++        if (device_) close();
++        if (device_) return false;
++        // Allocate filters only at standby. Never allocate during a pump.
++        try { dsp_=SpatialDsp{}; dsp_.prepare(48000); spatial_used_=false; }
++        catch(const std::bad_alloc&){return false;}
++        blocks_.reset(new (std::nothrow) Queue{});
++        if (!blocks_) return false;
++        WAVEFORMATEX fmt{};
++        fmt.wFormatTag = WAVE_FORMAT_PCM;
++        fmt.nChannels = 2;
++        fmt.nSamplesPerSec = 48000;
++        fmt.wBitsPerSample = 16;
++        fmt.nBlockAlign = 4;
++        fmt.nAvgBytesPerSec = fmt.nSamplesPerSec * fmt.nBlockAlign;
++        HWAVEOUT dev = nullptr;
++        if (waveOutOpen(&dev, WAVE_MAPPER, &fmt, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR || !dev) {
++            blocks_.reset();
++            return false;
++        }
++        device_ = dev;
++        for (auto& b : *blocks_) {
++            b.hdr.lpData = reinterpret_cast<LPSTR>(b.pcm);
++            b.hdr.dwBufferLength = sizeof(b.pcm);
++            if (waveOutPrepareHeader(device_, &b.hdr, sizeof(WAVEHDR)) != MMSYSERR_NOERROR)
++                return fail();
++            b.prepared = true;
++        }
++        state_ = State::standby;
++        return true;
++    }
++
++    enum class Start { fresh, from_car };
++    unsigned fade_ms() const { return attack_ / 48; }
++    bool submitted() const { return queued_; }
++    unsigned queue_drains() const { return queue_drains_; }
++    unsigned worst_gap_ms() const {return worst_gap_;}
++    unsigned short_reads() const {return short_reads_;}
++
++    bool open(Start start = Start::fresh) {
++        if (active()) return true;
++        // Only a device already on standby taking over a playing car gets
++        // the short attack. Preparing at ignition never implies a handoff.
++        const bool warm = prepared() && start == Start::from_car;
++        if (!prepare()) return false;
++        attack_ = warm ? exit_attack : cold_attack;
++        limit_ = start == Start::fresh ? cabin_blocks : handoff_blocks;
++        queued_ = false;
++        empty_ = true;
++        queue_drains_ = 0;
++        last_pump_=0; worst_gap_=short_reads_=0;
++        ramp_ = 0;
++        prior_ = 0.f;
++        last_write_ = GetTickCount64();
++        state_ = State::playing;
++        return true;
++    }
++
++    // Called every 5-8 ms. Never pad short reads or wait for a full queue.
++    // A dry ring or stuck device times out.
++    bool pump(float envelope, int feed = 0, const SpatialParams& spatial = {}) {
++        if (!active()) return false;
++        const auto now=GetTickCount64();
++        if(last_pump_ && now>=last_pump_)
++            worst_gap_=(std::max)(worst_gap_,unsigned((std::min)(ULONGLONG(60000),now-last_pump_)));
++        last_pump_=now;
++        const float target = std::isfinite(envelope) ? std::clamp(envelope, 0.f, 1.f) : 0.f;
++        // Count only transitions to empty before a refill, never normal
++        // shutdown/drain. A drained software queue is not proof of a dropout.
++        if (!empty_ && !pending()) {
++            ++queue_drains_;
++            empty_ = true;
++        }
++        bool paused = false;
++        for (size_t i = 0; i < limit_; ++i) {
++            auto& b = (*blocks_)[i];
++            if (b.busy()) continue;
++            const size_t count = game_feed_read_parked(b.pcm, frames, feed);
++            if (count<frames) ++short_reads_;
++            if (!count) break;
++            if (count > frames) return fail();
++            apply(b.pcm, count, target, spatial);
++            b.hdr.dwBufferLength = DWORD(count * 2 * sizeof(int16_t));
++            b.hdr.dwFlags &= ~WHDR_DONE;
++            // Prime an empty queue in one batch so playback can't
++            // outrun the first write. Drivers without pause still stream.
++            if (empty_)
++                paused = waveOutPause(device_) == MMSYSERR_NOERROR;
++            if (waveOutWrite(device_, &b.hdr, sizeof(WAVEHDR)) != MMSYSERR_NOERROR)
++                return fail();
++            b.pending = queued_ = true;
++            empty_ = false;
++            last_write_ = GetTickCount64();
++            if (count < frames) break;
++        }
++        if (paused && waveOutRestart(device_) != MMSYSERR_NOERROR) return fail();
++        if (GetTickCount64() - last_write_ >= 500) return fail();
++        return true;
++    }
++
++    void close(bool drain = false) {
++        state_ = State::closed;
++        if (!device_) return;
++        if (drain) {
++            const auto start = GetTickCount64();
++            while (pending() && GetTickCount64() - start < limit_*10+20) Sleep(1);
++        }
++        // Do not sleep on pause, shutdown or write failure. If a driver
++        // refuses to return a header, keep its storage for the next close.
++        for (unsigned attempt = 0; attempt < 2; ++attempt) {
++            if (pending()) waveOutReset(device_);
++            bool held = false;
++            for (auto& b : *blocks_) {
++                if (!b.prepared) continue;
++                const MMRESULT rc = waveOutUnprepareHeader(device_, &b.hdr, sizeof(WAVEHDR));
++                if (rc == MMSYSERR_NOERROR || rc == MMSYSERR_INVALHANDLE)
++                    b.prepared = b.pending = false;
++                else held = true;
++            }
++            if (held) continue;
++            const MMRESULT rc = waveOutClose(device_);
++            if (rc == MMSYSERR_NOERROR || rc == MMSYSERR_INVALHANDLE) {
++                device_ = nullptr;
++                blocks_.reset();
++                return;
++            }
++        }
++    }
++};
++} // namespace fm
 diff --git a/tests/song_intro_test.cpp b/tests/song_intro_test.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..fab373c114f8b7d7af04fbed9833e011bb5d4eeb
@@ -7392,23 +8695,50 @@ index 48e7313de9c1fb8794342f8e41b02b23e299ec39..e07259d7c993822bfc7b6177865a526b
      // The cubic resampler starts each song with two silent frames.
      const int base = pcm[4];
 diff --git a/tests/spotify_parked_output_test.cpp b/tests/spotify_parked_output_test.cpp
-index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b667255806de27cf 100644
+index fd3eea611d001831802f59ae928245ae9e808996..5ec315019cb59a32ba739a9888bff623ec3034bb 100644
 --- a/tests/spotify_parked_output_test.cpp
 +++ b/tests/spotify_parked_output_test.cpp
-@@ -13,8 +13,12 @@
+@@ -1,6 +1,11 @@
+-// Offline. All waveOut functions, timing and feed reads are replaced below.
++// SPDX-License-Identifier: GPL-3.0-or-later
++// Adapted from the R5.2 offline spotify_parked_output_test.cpp.
++// All waveOut functions, timing and feed reads are replaced below.
+ // Compile without winmm.lib. No game, media player or audio device is used.
+-#include "../src/game_audio.hpp"
++#include "game_audio.hpp"
++#include "spatial_dsp.hpp"
++#include "IgnitionLevel.hpp"
++#include "parked_volume.hpp"
+ #include <windows.h>
+ #include <mmsystem.h>
+ #include <algorithm>
+@@ -13,10 +18,17 @@
  
  #define CHECK(x) do { if (!(x)) { std::printf("FAIL line %d: %s\n", __LINE__, #x); std::exit(1); } } while (false)
  namespace mock {
-+constexpr int cabin_blocks = 6;
++constexpr int cabin_blocks = 16, exit_blocks = 16;
  struct Device {
++    int feed = 0;
++    bool mono = false;
      bool opened = false, fail_open = false, bad_count = false;
 +    bool paused = false, fail_pause = false, fail_restart = false;
 +    int pauses = 0, restarts = 0;
 +    size_t primed = 0;
      int fail_prepare = 0, fail_write = 0, reset_failures = 0, close_failures = 0;
      int prepares = 0, unprepares = 0, writes = 0, resets = 0, closes = 0, reads = 0;
++    size_t sourceFrames=0, completedFrames=0;
      size_t available = 480 * 100;
-@@ -52,10 +56,25 @@ MMRESULT prepare(HWAVEOUT, WAVEHDR* h, UINT n) {
+     ULONGLONG now = 0, finish_at = 0;
+     std::vector<WAVEHDR*> queue;
+@@ -26,6 +38,7 @@ struct Device {
+ void complete(size_t count) {
+     CHECK(count <= d.queue.size());
+     while (count--) {
++        d.completedFrames+=d.queue.front()->dwBufferLength/4;
+         auto& flags = d.queue.front()->dwFlags;
+         flags = (flags & ~WHDR_INQUEUE) | WHDR_DONE;
+         d.queue.erase(d.queue.begin());
+@@ -52,10 +65,25 @@ MMRESULT prepare(HWAVEOUT, WAVEHDR* h, UINT n) {
      h->dwFlags = WHDR_PREPARED;
      return MMSYSERR_NOERROR;
  }
@@ -7431,11 +8761,11 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
      CHECK(d.opened && h->dwFlags == WHDR_PREPARED && n == sizeof(*h));
      CHECK(h->dwBufferLength && h->dwBufferLength <= 1920 && !(h->dwBufferLength % 4));
 -    CHECK(d.queue.size() < 4 && std::find(d.queue.begin(), d.queue.end(), h) == d.queue.end());
-+    CHECK(d.queue.size() < cabin_blocks && std::find(d.queue.begin(), d.queue.end(), h) == d.queue.end());
++    CHECK(d.queue.size() < exit_blocks && std::find(d.queue.begin(), d.queue.end(), h) == d.queue.end());
      if (++d.writes == d.fail_write) return MMSYSERR_ERROR;
      const auto* p = reinterpret_cast<const int16_t*>(h->lpData);
      d.audio.insert(d.audio.end(), p, p + h->dwBufferLength/2);
-@@ -66,6 +85,7 @@ MMRESULT write(HWAVEOUT, WAVEHDR* h, UINT n) {
+@@ -66,6 +94,7 @@ MMRESULT write(HWAVEOUT, WAVEHDR* h, UINT n) {
  MMRESULT reset(HWAVEOUT) {
      ++d.resets;
      if (d.reset_failures > 0) { --d.reset_failures; return MMSYSERR_ERROR; }
@@ -7443,7 +8773,7 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
      complete(d.queue.size());
      return MMSYSERR_NOERROR;
  }
-@@ -80,13 +100,14 @@ MMRESULT close_dev(HWAVEOUT) {
+@@ -80,22 +109,24 @@ MMRESULT close_dev(HWAVEOUT) {
      CHECK(d.opened && d.queue.empty());
      ++d.closes;
      if (d.close_failures > 0) { --d.close_failures; return MMSYSERR_ERROR; }
@@ -7458,8 +8788,20 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
 +size_t game_feed_read_parked(int16_t* p, size_t n, int feed) {
      auto& d = mock::d;
      ++d.reads;
-     CHECK(n == 480);
-@@ -103,6 +124,8 @@ size_t game_feed_read_parked(int16_t* p, size_t n) {
+-    CHECK(n == 480);
++    CHECK(n == 480 && feed==d.feed);
+     if (d.bad_count) return n+1;
+     n = (std::min)(n, d.available);
+     d.available -= n;
++    d.sourceFrames+=n;
+     for (size_t i = 0; i < n; ++i) {
+         p[2*i] = 24000;
+-        p[2*i+1] = -24000;
++        p[2*i+1] = d.mono ? 24000 : -24000;
+     }
+     return n;
+ }
+@@ -103,15 +134,23 @@ size_t game_feed_read_parked(int16_t* p, size_t n) {
  
  #define waveOutOpen mock::open_dev
  #define waveOutPrepareHeader mock::prepare
@@ -7468,8 +8810,15 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
  #define waveOutWrite mock::write
  #define waveOutReset mock::reset
  #define waveOutUnprepareHeader mock::unprepare
-@@ -112,6 +135,8 @@ size_t game_feed_read_parked(int16_t* p, size_t n) {
- #include "../src/spotify_parked_output.hpp"
+ #define waveOutClose mock::close_dev
+ #define GetTickCount64 mock::tick
+ #define Sleep mock::sleep_ms
+-#include "../src/spotify_parked_output.hpp"
++#include "spotify_parked_output.hpp"
++// Compile the original 60/80 ms implementation against the very same mocks.
++#define SpotifyParkedOutput OriginalOutput
++#include "reference/spotify_parked_output.hpp"
++#undef SpotifyParkedOutput
  #undef waveOutOpen
  #undef waveOutPrepareHeader
 +#undef waveOutPause
@@ -7477,48 +8826,299 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
  #undef waveOutWrite
  #undef waveOutReset
  #undef waveOutUnprepareHeader
-@@ -123,25 +148,26 @@ int main() {
+@@ -119,32 +158,203 @@ size_t game_feed_read_parked(int16_t* p, size_t n) {
+ #undef GetTickCount64
+ #undef Sleep
+ 
++// Push an exact whole-block lead, then advance the playback clock while the
++// worker is stalled. A partially played head block cannot be reused yet.
++struct ReplayResult { int uncovered,drains; };
++template<class Speaker>
++static ReplayResult replay(bool parked,int capacity,int phase,int gap,bool starved) {
++    using namespace mock;
++    using Start=typename Speaker::Start;
++    d={};
++    d.now=100;
++    Speaker out;
++    CHECK(out.prepare() && out.open(parked ? Start::from_car : Start::fresh));
++    CHECK(out.pump(.5f) && int(d.primed)==capacity && d.now==100);
++    CHECK(d.writes==capacity && d.reads==capacity);
++    CHECK(out.fade_ms()==(parked?80:160));
++    d.now+=phase;
++    CHECK(out.pump(.5f) && d.reads==capacity);
++    d.now+=gap;
++    int completed=(std::min)(capacity,(phase+gap)/10);
++    complete(completed);
++    const auto surviving=d.queue;
++    const int dryMs=(std::max)(0,phase+gap-10*capacity);
++    if(starved)d.available=0;
++    CHECK(out.pump(.5f) && out.worst_gap_ms()==unsigned(gap));
++    const unsigned drains=completed==capacity?1u:0u;
++    CHECK(out.queue_drains()==drains && out.short_reads()==unsigned(starved));
++    CHECK(d.queue.size()>=surviving.size() && std::equal(surviving.begin(),surviving.end(),d.queue.begin()));
++    if(starved) {
++        CHECK(d.queue.size()==surviving.size() && d.writes==capacity);
++        d.available=480*capacity;
++        CHECK(out.pump(.5f) && out.queue_drains()==drains && out.short_reads()==1);
++    }
++    CHECK(d.queue.size()==size_t(capacity) && d.writes==capacity+completed);
++    CHECK(d.pauses==1+int(drains) && d.restarts==d.pauses);
++    CHECK(d.sourceFrames==size_t(d.writes)*480 && d.sourceFrames==d.audio.size()/2);
++    // A controlled handoff finishes its tail with no forced reset or discarded frames.
++    d.finish_at=d.now+capacity*10;
++    out.close(true);
++    CHECK(d.now==d.finish_at && !d.opened && !d.resets && d.queue.empty());
++    CHECK(d.sourceFrames==d.completedFrames);
++    return {dryMs,int(out.queue_drains())};
++}
++
++static void replayGaps() {
++    using namespace mock;
++    int lostBefore=0,lostAfter=0,drainsBefore=0,drainsAfter=0;
++    for(bool parked : {false,true}) {
++        for(int gap : {47,78,125,141}) {
++            int peakBefore=0,peakAfter=0,countBefore=0,countAfter=0;
++            for(int phase=0;phase<10;++phase) {
++                const auto before=replay<fm::OriginalOutput>(parked,parked?8:6,phase,gap,false);
++                const auto after=replay<fm::SpotifyParkedOutput>(parked,16,phase,gap,false);
++                CHECK(after.uncovered==0 && before.uncovered==(std::max)(0,phase+gap-(parked?80:60)));
++                CHECK(replay<fm::SpotifyParkedOutput>(parked,16,phase,gap,true).drains==0);
++                countBefore+=before.drains;
++                countAfter+=after.drains;
++                peakBefore=(std::max)(peakBefore,before.uncovered);
++                peakAfter=(std::max)(peakAfter,after.uncovered);
++                lostBefore+=before.uncovered;lostAfter+=after.uncovered;
++            }
++            drainsBefore+=countBefore;drainsAfter+=countAfter;
++            std::printf("REPLAY %s gap %d ms, drains across 10 phases %d -> %d, worst uncovered ms %d -> %d\n",
++                parked?"parked":"ignition",gap,countBefore,countAfter,peakBefore,peakAfter);
++        }
++    }
++    CHECK(drainsBefore==58 && !drainsAfter && lostBefore>0 && !lostAfter);
++    std::printf("PASS 80 full-feed trials per version, drains %d -> %d, uncovered ms %d -> %d, 80 temporary starvation and refill trials\n",
++        drainsBefore,drainsAfter,lostBefore,lostAfter);
++    for(bool parked : {false,true}){
++        using Start=fm::SpotifyParkedOutput::Start;
++        fm::SpotifyParkedOutput out;
++        for(int i=0;i<12;++i){
++            d={};d.now=100;
++            CHECK(out.prepare() && out.open(parked?Start::from_car:Start::fresh));
++            CHECK(out.pump(.4f) && !out.queue_drains() && !out.short_reads() && !out.worst_gap_ms());
++            d.now+=i;
++            if(i>=10)complete(1);
++            out.close(false);
++            CHECK(d.now==100u+i && d.resets==1 && !d.opened && d.queue.empty());
++            CHECK(!out.active() && !out.prepared() && !out.pump(.4f));
++        }
++    }
++    std::puts("PASS 24 immediate pause/stop cycles, no drain wait or stale queue");
++}
++
++// Render the same parked-car trajectory twice. Test 2's output and level
++// sources are unchanged; the second run also exercises the new startup state.
++static std::vector<int16_t> walk(bool guarded) {
++    using namespace mock;
++    d={};d.now=10;d.mono=true;d.available=480*650;
++    fm::IgnitionLevel level;
++    fm::SpotifySpeakerLevel smooth;
++    fm::SpotifyParkedOutput out;
++    CHECK(out.prepare() && out.open(fm::SpotifyParkedOutput::Start::from_car));
++    if(guarded){
++        level.begin(true,0);
++        level.handoff(1);  // Even exiting in the middle of the fade must cancel it.
++        level.clear();
++    }
++    fm::SpatialParams p{};
++    p.active=true;p.point=1.f;p.device=.4f;
++    for(int i=0;i<600;++i){
++        if(i)complete(1);
++        d.now+=10;
++        const float distance=std::abs(300-i)/300.f;
++        p.pan=1.f-float(i)/300.f;
++        p.muffle=.52f+(1.f-distance)*.20f;
++        const float target=(.13f+.53f*distance)*.5f*(i>=100 && i<180?.25f:1.f);
++        const float gain=smooth.follow(target,d.now);
++        CHECK(!guarded || (level.speaker(gain,d.now)==gain && level.powered(gain,d.now)==gain));
++        CHECK(out.pump(guarded?level.speaker(gain,d.now):gain,0,p));
++    }
++    CHECK(!out.queue_drains() && !out.short_reads());
++    out.close();
++    return d.audio;
++}
++
++static void ignitionLevels() {
++    using namespace mock;
++    for(unsigned duration : {3000u,4000u,7000u}) {
++        d={};d.available=480*765;
++        fm::SpotifyParkedOutput out;
++        fm::IgnitionLevel level;
++        level.begin(true,0);
++        CHECK(out.prepare() && out.open(fm::SpotifyParkedOutput::Start::fresh));
++        for(unsigned ms=0;ms<=duration;ms+=10){
++            if(ms)complete(1);
++            d.now=ms;
++            CHECK(out.pump(level.speaker(.50f,ms)));
++            if(ms<=5000)CHECK(d.audio.back()==0);
++        }
++        CHECK(!out.queue_drains() && !out.short_reads());
++        CHECK(d.sourceFrames==(duration/10+16)*480);
++        for(size_t i=0;i<d.audio.size();++i) {
++            if(i<(500+16)*480*2)CHECK(d.audio[i]==0);
++            CHECK(std::abs(int(d.audio[i]))<=960); // .50 * .08 * 24000
++        }
++        if(duration>6000)CHECK(d.audio.back()==-960);
++        else CHECK(d.audio.back()==0);
++        out.close();
++        level.handoff(duration);
++        float prev=0;
++        for(unsigned t=0;t<=400;++t){
++            float a=level.powered(1.f,duration+t);
++            CHECK(a>=prev && a<=1.f);
++            if(!t)CHECK(a==0.f);
++            if(t==175)CHECK(a==.5f);
++            if(t>=350)CHECK(a==1.f);
++            CHECK(level.powered(.25f,duration+t)==.25f*a);
++            CHECK(level.powered(0.f,duration+t)==0.f);
++            prev=a;
++        }
++    }
++    fm::IgnitionLevel level;
++    level.begin(false,15);
++    CHECK(level.speaker(.8f,35)==.8f);
++    level.handoff(45);
++    CHECK(level.powered(.6f,46)==.6f);
++    level.begin(true,1200);
++    CHECK(level.speaker(1.f,1195)==0.f);
++    level.clear();
++    CHECK(level.speaker(.7f,1300)==.7f && level.powered(.4f,1400)==.4f);
++    const auto a=walk(false),b=walk(true);
++    CHECK(a==b && a.size()==615*480*2);
++    CHECK(std::any_of(a.begin(),a.end(),[](int16_t x){return x!=0;}));
++    std::printf("PASS silent 3s/4s ignition, 7s bounded fallback, 350ms fade, ducking and early exit. %zu parked stereo frames identical.\n",a.size()/2);
++}
++
+ int main() {
      using namespace mock;
++    ignitionLevels();
++    replayGaps();
++    d={};
      fm::SpotifyParkedOutput out;
      CHECK(!out.prepared() && !out.active() && !out.pump(.5f));
 -    CHECK(out.prepare() && out.prepared() && !out.active() && d.prepares==4);
-+    CHECK(out.prepare() && out.prepared() && !out.active() && d.prepares==cabin_blocks);
++    CHECK(out.prepare() && out.prepared() && !out.active() && d.prepares==exit_blocks);
      d.now = 600000;
 -    CHECK(out.prepare() && !out.pump(1.f) && d.opened && d.prepares==4 && !d.reads && !d.writes);
-+    CHECK(out.prepare() && !out.pump(1.f) && d.opened && d.prepares==cabin_blocks && !d.reads && !d.writes);
++    CHECK(out.prepare() && !out.pump(1.f) && d.opened && d.prepares==exit_blocks && !d.reads && !d.writes);
      d.available = 0;
 -    CHECK(out.open() && out.active() && out.prepared() && d.prepares==4 && !d.reads && !d.writes);
-+    CHECK(out.open() && out.active() && out.prepared() && d.prepares==cabin_blocks && !d.reads && !d.writes);
++    CHECK(out.open() && out.active() && out.prepared() && d.prepares==exit_blocks && !d.reads && !d.writes);
      d.now += 499;
      CHECK(out.pump(.5f) && out.prepare() && out.active() && out.open() && !d.writes);
      ++d.now;
 -    CHECK(!out.pump(.5f) && !out.active() && !out.prepared() && !d.opened && d.unprepares==4);
-+    CHECK(!out.pump(.5f) && !out.active() && !out.prepared() && !d.opened && d.unprepares==cabin_blocks);
++    CHECK(!out.pump(.5f) && !out.active() && !out.prepared() && !d.opened && d.unprepares==exit_blocks);
 +    CHECK(!d.pauses && !d.restarts);
      d = {};
      CHECK(out.prepare());
      out.close(true);
 -    CHECK(!d.opened && !d.reads && !d.writes && !d.resets && d.unprepares==4 && !d.now);
-+    CHECK(!d.opened && !d.reads && !d.writes && !d.resets && d.unprepares==cabin_blocks && !d.now);
++    CHECK(!d.opened && !d.reads && !d.writes && !d.resets && d.unprepares==exit_blocks && !d.now);
      d = {};
      {
          fm::SpotifyParkedOutput standby;
          CHECK(standby.prepare() && !standby.active());
      }
 -    CHECK(!d.opened && d.unprepares==4 && !d.writes && !d.reads && !d.resets);
-+    CHECK(!d.opened && d.unprepares==cabin_blocks && !d.writes && !d.reads && !d.resets);
++    CHECK(!d.opened && d.unprepares==exit_blocks && !d.writes && !d.reads && !d.resets);
      std::puts("PASS 10 minute standby, no reads or writes, activation-only watchdog, close and destructor");
  
-     // A warm takeover should reach the quiet door target in four blocks.
-@@ -155,6 +181,7 @@ int main() {
-     CHECK(out.prepare() && out.open(Start::from_car) && out.fade_ms() == 40);
-     CHECK(out.open() && out.fade_ms() == 40 && !out.submitted());
-     CHECK(out.pump(.455f) && out.submitted() && d.audio.size()==3840);
-+    CHECK(d.queue.size()==4 && !d.pauses && !d.restarts);
+-    // A warm takeover should reach the quiet door target in four blocks.
++    // A warm takeover should reach the quiet door target in eight blocks.
+     // Do not allow this path on cold starts or ignition, even after standby.
+     using Start = fm::SpotifyParkedOutput::Start;
+     d = {};
+@@ -152,36 +362,79 @@ int main() {
+     CHECK(!out.submitted() && !out.queue_drains());
+     out.close();
+     d = {};
+-    CHECK(out.prepare() && out.open(Start::from_car) && out.fade_ms() == 40);
+-    CHECK(out.open() && out.fade_ms() == 40 && !out.submitted());
+-    CHECK(out.pump(.455f) && out.submitted() && d.audio.size()==3840);
++    CHECK(out.prepare() && out.open(Start::from_car) && out.fade_ms() == 80);
++    CHECK(out.open() && out.fade_ms() == 80 && !out.submitted());
++    d.feed=2;
++    auto parked=[&]{return out.pump(.455f,d.feed,fm::SpatialParams{});};
++    CHECK(parked() && out.submitted() && d.audio.size()==exit_blocks*480*2);
++    CHECK(d.queue.size()==exit_blocks && d.pauses==1 && d.restarts==1 && d.primed==exit_blocks && !d.paused);
      CHECK(d.audio.front()==0 && d.audio.back()==-10920);
-     for(size_t i=0; i<1920; ++i) {
-         const float x=float(i)/1919.f;
-@@ -178,10 +205,11 @@ int main() {
+-    for(size_t i=0; i<1920; ++i) {
+-        const float x=float(i)/1919.f;
++    for(size_t i=0; i<exit_blocks*480; ++i) {
++        const float x=(std::min)(1.f,float(i)/float(80*48-1));
+         const auto v=d.audio[i*2];
+         CHECK(v >= 0 && v <= 10920 && v == -d.audio[i*2+1]);
+         CHECK(!i || v >= d.audio[i*2-2]);
+         CHECK(std::abs(v - 10920.f*x*x*(3.f-2.f*x)) < 1.f);
+     }
+-    CHECK(!out.queue_drains());
+-    complete(1);
+-    CHECK(out.pump(.455f) && d.audio.back()==-10920 && !out.queue_drains());
+-    complete(4);
++    CHECK(parked() && !out.queue_drains() && d.reads==exit_blocks);
++    // Five buffers complete in 55 ms. The sixth is still playing. Only
++    // those five returned slots may be reused, with no new pause or attack.
++    d.now+=55;
++    complete(5);
++    auto *current=d.queue.front();
++    CHECK(parked() && d.audio.back()==-10920 && !out.queue_drains());
++    CHECK(d.queue.size()==exit_blocks && d.queue.front()==current && d.reads==exit_blocks+5);
++    CHECK(d.pauses==1 && d.restarts==1);
++    complete(exit_blocks);
+     d.available=0;
+-    CHECK(out.pump(.455f) && out.pump(.455f) && out.queue_drains()==1);
+-    d.available=1920;
+-    CHECK(out.pump(.455f) && out.queue_drains()==1 && d.audio.back()==-10920);
++    CHECK(parked() && parked() && out.queue_drains()==1 && d.pauses==1);
++    d.available=exit_blocks*480;
++    CHECK(parked() && out.queue_drains()==1 && d.audio.back()==-10920);
++    CHECK(d.queue.size()==exit_blocks && d.pauses==2 && d.restarts==2 && d.primed==exit_blocks && !d.paused);
++    complete(exit_blocks);
++    CHECK(parked() && parked() && out.queue_drains()==2 && d.queue.empty());
++    d.available=exit_blocks*480;
++    CHECK(parked() && d.primed==exit_blocks && d.pauses==3 && d.restarts==3);
+     out.close();
++    CHECK(!d.opened && !out.active() && d.queue.empty() && d.resets==1 && out.queue_drains()==2);
+     CHECK(out.prepare() && out.open() && out.fade_ms()==160 && !out.queue_drains());
+     out.close();
+-    std::puts("PASS 40 ms warm exit at .455, no overshoot, queue diagnostics, 160 ms fresh/ignition");
++    std::puts("PASS primed 16 x 10 ms warm exit, 80 ms smooth attack at .455, 55 ms gap, two dry/refill cycles, clean close and reset");
++
++    // Supply identical channels so only the spatial DSP can create a stereo
++    // difference. Reversing pan should invert the balance without a hard step.
++    d = {};
++    d.mono = true;
++    fm::SpatialParams position{};
++    position.active=true;
++    position.point=1.f;
++    position.pan=1.f;
++    position.muffle=.4f;
++    position.device=.4f;
++    CHECK(out.prepare() && out.open(Start::from_car));
++    auto move=[&]{return out.pump(.50f,0,position);};
++    auto balance=[&]{return int(d.audio.back())-int(d.audio[d.audio.size()-2]);};
++    CHECK(move() && !d.audio.front() && d.queue.size()==exit_blocks);
++    CHECK(balance()>1000);
++    position.pan=-1.f;
++    for (int i=0;i<28;++i) {complete(1); d.now+=10; CHECK(move());}
++    CHECK(balance()<-1000);
++    position.active=false;
++    for (int i=0;i<34;++i) {complete(1); d.now+=10; CHECK(move());}
++    CHECK(!balance() && d.audio.back()==12000 && !out.queue_drains());
++    for (auto value:d.audio) CHECK(std::abs(int(value))<=12000);
++    CHECK(d.pauses==1 && d.restarts==1);
++    out.close();
++    CHECK(!d.opened && d.queue.empty());
++    std::puts("PASS active spatial processing, right-to-left balance, dry return and peak bound");
  
      d = {};
      CHECK(out.prepare());
@@ -7526,7 +9126,7 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
 -    CHECK(out.pump(.75f) && d.queue.size() == 4 && d.reads == 4);
 -    CHECK(out.pump(.1f) && d.reads == 4); // do not advance the cursor while full
 -    for(int i=5;i<=16;++i) {
-+    CHECK(out.open() && out.active() && out.open() && d.prepares == cabin_blocks);
++    CHECK(out.open() && out.active() && out.open() && d.prepares == exit_blocks);
 +    CHECK(out.pump(.75f) && d.queue.size() == cabin_blocks && d.reads == cabin_blocks);
 +    CHECK(d.pauses == 1 && d.restarts == 1 && d.primed == cabin_blocks && !d.paused);
 +    CHECK(out.pump(.1f) && d.reads == cabin_blocks); // do not advance the cursor while full
@@ -7534,20 +9134,20 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
          complete(1);
          CHECK(out.pump(.75f) && d.writes == i);
      }
-@@ -206,14 +234,40 @@ int main() {
+@@ -206,14 +459,40 @@ int main() {
      }
      d.finish_at = 33;
      out.close(true);
 -    CHECK(d.now == 33 && !d.resets && !d.opened && d.unprepares == 4 && !out.active());
-+    CHECK(d.now == 33 && !d.resets && !d.opened && d.unprepares == cabin_blocks && !out.active());
++    CHECK(d.now == 33 && !d.resets && !d.opened && d.unprepares == exit_blocks && !out.active());
      out.close();
      CHECK(d.closes == 1);
 -    std::puts("PASS 48 kHz stereo, 4 x 10 ms queue, no read ahead, 160 ms attack, bounded per-block envelope, drain");
-+    std::puts("PASS 48 kHz stereo, 6 x 10 ms cabin queue, no read ahead, 160 ms attack, bounded per-block envelope, drain");
++    std::puts("PASS 48 kHz stereo, 16 x 10 ms cabin queue, bounded read ahead, 160 ms attack, bounded per-block envelope, drain");
 +
 +    d = {};
 +    CHECK(out.open() && out.pump(.5f));
-+    // A 50 ms worker gap leaves one block of audio. Refill only the five
++    // A 50 ms worker gap leaves eleven blocks of audio. Refill only the five
 +    // returned headers, without pausing the block still playing.
 +    d.now += 50;
 +    complete(5);
@@ -7567,7 +9167,7 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
 +    d = {};
 +    d.fail_restart = true;
 +    CHECK(out.open() && !out.pump(1.f) && !out.active() && !d.opened && d.resets == 1);
-+    CHECK(d.unprepares == cabin_blocks && !d.paused && d.queue.empty());
++    CHECK(d.unprepares == exit_blocks && !d.paused && d.queue.empty());
 +    std::puts("PASS 50 ms worker gap, empty queue recovery, unsupported pause and restart failure");
  
      d = {};
@@ -7577,12 +9177,12 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
      CHECK(d.audio.front() == 0 && d.audio.back() > -10); // attack restarted
      complete(1);
      d.now = 490;
-@@ -226,11 +280,11 @@ int main() {
+@@ -226,15 +505,15 @@ int main() {
      d.now += 499;
      CHECK(out.pump(.5f));
      ++d.now;
 -    CHECK(!out.pump(.5f) && !out.active() && !d.opened && d.unprepares == 4);
-+    CHECK(!out.pump(.5f) && !out.active() && !d.opened && d.unprepares == cabin_blocks);
++    CHECK(!out.pump(.5f) && !out.active() && !d.opened && d.unprepares == exit_blocks);
      d = {};
      CHECK(out.open() && out.pump(1.f));
      d.now = 500; // driver never returns the queued headers
@@ -7591,28 +9191,33 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
      d = {};
      CHECK(out.open() && out.pump(1.f));
      out.close(true);
-@@ -243,12 +297,12 @@ int main() {
+-    CHECK(d.now == 80 && d.resets == 1 && !d.opened);
++    CHECK(d.now == 180 && d.resets == 1 && !d.opened);
+     std::puts("PASS short reads, starvation/recovery, stalled device and bounded drain");
+ 
+     d = {};
+@@ -243,12 +522,12 @@ int main() {
      d = {};
      d.fail_prepare = 3;
      CHECK(!out.prepare() && !out.prepared() && !out.active() && !d.opened && d.unprepares == 2);
 -    CHECK(out.open() && out.active() && d.opened && d.prepares==7);
-+    CHECK(out.open() && out.active() && d.opened && d.prepares==3+cabin_blocks);
++    CHECK(out.open() && out.active() && d.opened && d.prepares==3+exit_blocks);
      out.close();
 -    CHECK(!out.prepared() && !d.opened && d.unprepares==6);
-+    CHECK(!out.prepared() && !d.opened && d.unprepares==2+cabin_blocks);
++    CHECK(!out.prepared() && !d.opened && d.unprepares==2+exit_blocks);
      d = {};
      d.fail_write = 3;
 -    CHECK(out.open() && !out.pump(.2f) && !out.prepared() && !d.opened && d.resets == 1 && d.unprepares == 4);
-+    CHECK(out.open() && !out.pump(.2f) && !out.prepared() && !d.opened && d.resets == 1 && d.unprepares == cabin_blocks);
++    CHECK(out.open() && !out.pump(.2f) && !out.prepared() && !d.opened && d.resets == 1 && d.unprepares == exit_blocks);
      d = {};
      d.bad_count = true;
      CHECK(out.open() && !out.pump(.2f) && !d.opened && !d.writes);
-@@ -256,13 +310,13 @@ int main() {
+@@ -256,13 +535,13 @@ int main() {
      d.reset_failures = 1;
      CHECK(out.open() && out.pump(.3f));
      out.close();
 -    CHECK(!d.opened && d.resets == 2 && d.unprepares == 4 && !d.now);
-+    CHECK(!d.opened && d.resets == 2 && d.unprepares == cabin_blocks && !d.now);
++    CHECK(!d.opened && d.resets == 2 && d.unprepares == exit_blocks && !d.now);
      d = {};
      d.close_failures = 1;
      {
@@ -7620,7 +9225,7 @@ index fd3eea611d001831802f59ae928245ae9e808996..f64fb19c0bf3eb98832ef4f3b6672558
          CHECK(scoped.open() && scoped.pump(.75f));
      }
 -    CHECK(!d.opened && d.resets == 1 && d.closes == 2 && d.unprepares == 4 && !d.now);
-+    CHECK(!d.opened && d.resets == 1 && d.closes == 2 && d.unprepares == cabin_blocks && !d.now);
++    CHECK(!d.opened && d.resets == 1 && d.closes == 2 && d.unprepares == exit_blocks && !d.now);
      std::puts("PASS open/prepare/write failures, reset and close retries, immediate RAII cleanup. No audio calls.");
  }
 diff --git a/tests/surface_test.cpp b/tests/surface_test.cpp

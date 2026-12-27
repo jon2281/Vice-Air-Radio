@@ -1,51 +1,35 @@
-# Development and testing
+# Vice Air Radio · testing and next steps
 
-[Radio guide](../README.md) · [Phone walkthrough](README.md) · [Development thread](https://github.com/jon2281/Vice-Air-Radio/issues/1)
+[Install the radio](../README.md) · [Player guide](README.md) · [Report an issue](https://github.com/jon2281/Vice-Air-Radio/issues/new)
 
-## R5.2.1 · Complete Windows setup
+## R5.3 listening test
 
-The full installer supports first installs and upgrades. All 24 offline setup checks passed on Windows, including a 520-file clean install, repeat installs, upgrades with existing settings and mixes, rollback and a damaged package. The radio plugin is the same binary used in the R5.2 listening test. The full setup still needs an in-game pass on a fresh PC.
+We tested YouTube Music in a vehicle on Vodka Continued 1.1.2 with VISE 1.1.0. Both the radio and VISE Menu loaded. The listener reported a smooth first start, natural fades while refueling and no obvious clipping or missing audio.
 
-[Install, restore and build](../setup/README.md)
+| Check | What we observed |
+| --- | --- |
+| First car entry | The temporary speaker buffered silently for about three seconds. The game radio then took over with a 350 ms fade. |
+| Speech | Music dropped to 25% twice with the test settings and recovered each time. |
+| Exit and return | The parked speaker used an 80 ms fade on both exits. Re-entry continued the same stream. On the walk away the distance multiplier fell from 0.66 at 1.6 m to 0.10 at 7.2 m. |
+| Buffering | Some refills were partial. One capture gap reached 46 ms. The queue never emptied during startup or either exit. Capture reported no discontinuities. |
+| Activity | The optional companion connected automatically. Discord desktop accepted the activity, then the companion cleared it on exit. |
 
-## R5.2 · Radio and cutscene behavior
+Timing counters cannot measure clipping at the speakers. The game does not label refueling in the radio log. The refueling check comes from the listener. In separate simulations, all 295,200 stereo frames of the exterior comparison matched the previous listening build. We also checked three-, four- and seven-second starts and a silent first decoder block.
 
-[Cutscene update and rollback](../R5.2.md) · [Source and build checks](../src/R5.2-BUILD.txt) · [Vodka Presence](https://github.com/jon2281/Vodka-Presence)
+The full installer passed 24 offline checks covering a clean install, upgrades, settings preservation, rollback and damaged files. A separate fresh-PC listening test is still open. The [earlier cutscene test](https://github.com/jon2281/Vice-Air-Radio/blob/r5.2.1/docs/ROADMAP.md) covers a natural story scene. Normal mission driving can have music.
 
-**What we tested on Vodka Continued 1.1.2**
-VISE 0.9.10 loaded the radio and menu plugins with zero failures. In a live mission with YouTube Music playing, the radio logged a cutscene hold and playback stopped. When the hold cleared, playback restarted and track metadata returned while the mission remained active. A listener confirmed silence during the scene and a single clean return. We also observed manual pause, call and window-focus holds separately.
+## Next listening checks
 
-**What we tested with the companion**
-Spotify and YouTube Music both supplied song, artist and station fields. Discord desktop accepted a live update after reconnecting, including music, session time, artwork and an FPS tooltip. The companion uses generic activity labels. It is optional.
+- **Leonida pronunciation.** A listener using the optional Fennec pack reported an unnatural break between syllables. Our target is **lee-AH-nih-duh** with an open, stressed AH and a short ending. Audition it in complete sentences with each Studio voice and review the separate Fennec recordings. R5.3 leaves the voice packs unchanged.
+- **Original pop host.** Audition a British presenter with short, dry observations about the drive, original jokes and space for the music. The voice and scripts are in development.
+- **Pause and resume.** Pause on foot beside a parked car for five seconds. Resume and check for silence, a repeated phrase or a sudden jump in volume.
+- **Calls and cutscenes.** Try skipped scenes, interrupted DJ lines, a manual pause and switching stations. Repeat on Spotify and extra stations. Check longer drives and saved mixes after a restart.
+- **Audio diagnostics.** Investigate opt-in peak counters that keep no audio. Compare partial refills with actual buffer underruns before changing the exterior mix.
 
-**Offline checks**
-The plugin passed the VISE interface check, menu integration and all 17 offline playback tests. Simulations covered short scene gaps, missing signals, 64 combinations of playback conditions, and the local character, duo and music bridge. These checks complement listening tests.
+Please include the player, runner and VISE versions and a short description of what you heard. Omit story details, account information, file paths and full logs.
 
-### Next listening pass
+## Multiplayer observation
 
-- Compare natural and skipped endings, especially when a DJ line is playing. Listen for any burst between camera cuts or repeated audio on return.
-- Check that manual pause survives a scene and that changing station or taking a call does not restart the wrong source.
-- Repeat on an extra station, Spotify and YouTube Music. Check phone controls and saved mixes after restarting.
-- Revisit host and news timing and volume across the After Hours voices. Use reports from the [development thread](https://github.com/jon2281/Vice-Air-Radio/issues/1) to prioritize follow-up fixes.
+One group of 6M passengers reported hearing the driver's music in the car. We have not confirmed how it reached them. The radio feeds local game audio. We found no dedicated 6M audio sender in this plugin. A controlled two-PC test with an original spoken clip, no voice chat or screen sharing, and a passenger without the clip is still needed.
 
-Keep reports spoiler-free. Include your build, player, whether the scene was skipped, and what you heard. Omit full logs, personal paths and track history.
-
-### 6M passenger audio
-
-**Reported during one multiplayer session.** Passengers in the same car said they heard the driver's Vice Air music coming from the vehicle radio. The mod sends audio to the local game's native radio buffer. We found no 6M audio sender in the radio plugin. We still need to learn whether another component relayed audio, synchronized a station or used a different route.
-
-To reproduce with consenting testers, use a short, original spoken test clip available only on the driver's PC. Disable voice chat, screen sharing, microphone monitoring and loopback on both sides. Use a second PC with no copy of the clip and record whether the passenger has Vice Air installed.
-
-1. Have the passenger identify the words without being told them in advance.
-2. Toggle the radio, change cars and compare listening inside and outside the car. Check whether the passenger's radio volume affects the sound.
-3. Repeat with the passenger plugin disabled if the server allows it. Report whether the clip was audible and whether it followed the vehicle.
-
-Include the client and server versions, plugin versions and the results. Leave out player names, private server addresses, recordings and account details. Support for music sharing across clients remains unconfirmed.
-
-## Next priorities
-
-- Verify playback and phone controls on a fresh VISE 1.1.0 installation. The plugin passed the offline SDK compatibility check. The listening test above used VISE 0.9.10.
-- Check audio transitions on longer drives and after calls. Compare player switching and saved mixes across restarts.
-- Check the timing of the DJ and news after skipped scenes and track changes.
-
-[Earlier test reports](https://github.com/jon2281/Vice-Air-Radio/blob/r5.2/docs/ROADMAP.md) · [Report a problem](https://github.com/jon2281/Vice-Air-Radio/issues/new)
+[Earlier test reports](https://github.com/jon2281/Vice-Air-Radio/blob/r5.2.1/docs/ROADMAP.md) · [Companion testing](https://github.com/jon2281/Vodka-Presence/blob/main/docs/ROADMAP.md)

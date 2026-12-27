@@ -1,4 +1,4 @@
-// Vice Air Radio R5.2.1 · GPL-3.0-or-later
+// Vice Air Radio R5.3 · GPL-3.0-or-later
 using System;
 using System.Drawing;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Vice Air Setup")]
-[assembly: AssemblyVersion("5.2.1.0")]
+[assembly: AssemblyVersion("5.3.0.0")]
 internal sealed class SetupWindow : Form
 {
     readonly TextBox directory = new TextBox();
@@ -48,7 +48,7 @@ internal sealed class SetupWindow : Form
         AutoScaleDimensions = new SizeF(96, 96);
         var mint = Color.FromArgb(85, 240, 221);
         var pale = Color.FromArgb(203, 218, 237);
-        LabelAt("WINDOWS   /   R5.2.1", mint, 10, 20, 23);
+        LabelAt("WINDOWS   /   R5.3", mint, 10, 20, 23);
         LabelAt("Vice Air Radio", Color.White, 22, 43, 46);
         LabelAt("Radio phone   ·   Studio voices   ·   After Hours   ·   Cutscene pause", pale, 10, 97, 26);
         LabelAt("Choose the runner folder with VISE installed", Color.White, 11, 137, 27);

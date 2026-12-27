@@ -1,4 +1,4 @@
-[← Vice Air Radio](../README.md) · [Download for Windows](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2.1/Vice-Air-Radio-5.2.1-Windows-x64.zip) · [Installation help](../setup/README.md)
+[← Vice Air Radio](../README.md) · [Download for Windows](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.3/Vice-Air-Radio-5.3-Windows-x64.zip) · [Installation help](../setup/README.md)
 
 # Using Vice Air
 
@@ -19,6 +19,10 @@ In **Pause → Custom Radio**, choose the matching **Music player** for a stream
 Hold **D-pad Left** on Custom. Tap **X / Square** for next or hold for about **0.8 seconds** for previous. Release the button before closing the wheel.
 
 For a parked car, **Follow car radio power** follows the engine's radio behavior. For a timed fade, turn that off and enable **Keep music near parked car**. Try **25 m / 60 s**.
+
+With YouTube Music in game-audio mode, the first few seconds can be quiet while the vehicle radio powers up. The game radio fades in over 350 ms. If the car takes longer than five seconds, a very quiet backup speaker fades in. Your normal volume stays in place. On exit, the sound follows the car and changes with distance and direction. Return and the car radio picks up the same stream.
+
+The optional **Quit Game** row belongs to VISE Menu. On a compatible VISE 1.1.0 setup, enable **Pause Menu → Quit Game** in VISE Menu if another plugin is not already providing an exit row. Save first. Select the row twice within five seconds to confirm. The radio installer leaves VISE settings alone.
 
 During detected cutscenes, Vice Air pauses Custom and extra stations and stops the DJ. An interrupted DJ line is discarded. Music can resume after a short delay unless you paused it yourself or another condition is holding playback. Ordinary mission driving can still have music. [How cutscene pause works](../R5.2.md#what-you-should-hear)
 

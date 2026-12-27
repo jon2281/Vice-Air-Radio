@@ -1,2 +1,2 @@
-# Preserve LF in the R5.2 patch so git apply works in Windows checkouts.
-Custom-Radio-v2.0.0-to-Vice-Air-R5.2.patch.txt text eol=lf
+# Preserve patches across Windows checkouts.
+Custom-Radio-*.patch.txt text eol=lf

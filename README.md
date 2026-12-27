@@ -3,10 +3,12 @@
 <p align="center">Play Spotify, YouTube Music or your own tracks through the car radio.<br>Control playback from the in-game phone. Music and the DJ pause during detected cutscenes.</p>
 
 <p align="center">
-  <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2.1/Vice-Air-Radio-5.2.1-Windows-x64.zip"><strong>Download Vice Air Radio · Windows x64</strong></a>
-  &nbsp; <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2.1/Vice-Air-Radio-5.2.1-Windows-x64.zip"><img align="absmiddle" alt="Windows ZIP downloads" src="https://raw.githubusercontent.com/jon2281/Vice-Air-Radio/download-counts/windows.svg"></a>
+  <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.3/Vice-Air-Radio-5.3-Windows-x64.zip"><strong>Download Vice Air Radio · Windows x64</strong></a>
+  &nbsp; <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.3/Vice-Air-Radio-5.3-Windows-x64.zip"><img align="absmiddle" alt="Windows ZIP downloads" src="https://raw.githubusercontent.com/jon2281/Vice-Air-Radio/download-counts/windows.svg"></a>
 </p>
-<p align="center">R5.2.1 · Full installer and update · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.2.1">Release notes &amp; checksum</a></p>
+<p align="center">R5.3 · Full installer and update · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.3">Release notes &amp; checksum</a></p>
+
+**New in R5.3** · YouTube Music waits for the car radio to power on. Step outside and the music fades into the parked car's speakers, with distance, direction and door muffling. [Listening tests and next steps](docs/ROADMAP.md)
 
 ## First drive
 
@@ -17,6 +19,8 @@ You need a compatible Windows runner with [VISE](https://github.com/letilav0/VIS
 3. **Tune to Custom.** Start a song in your player and pause it. In **Pause → Custom Radio**, select the same player, **Wheel** and **Use game audio**. Pick **Custom** in the car.
 
 [YouTube Music and local files](docs/README.md#choose-a-source) · [Installation help and rollback](setup/README.md) · [Optional Discord activity](https://github.com/jon2281/Vodka-Presence)
+
+For the exterior effect, switch **Follow car radio power** off and **Keep music near parked car** on. The [player guide](docs/README.md#using-the-radio-wheel) explains what to expect. Pair the radio with [Vodka Presence 3.5.2](https://github.com/jon2281/Vodka-Presence) for optional vehicle speed, wanted level and music on Discord.
 
 ## Phone & controls
 
