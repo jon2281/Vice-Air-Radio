@@ -32,7 +32,7 @@ These are development goals. Account features depend on the player, user permiss
 
 ## Next listening checks
 
-- **Leonida pronunciation.** A listener using the optional Fennec pack reported an unnatural break between syllables. Our target is **lee-AH-nih-duh** with an open, stressed AH and a short ending. Audition it in complete sentences with each Studio voice and review the separate Fennec recordings. R5.3 leaves the voice packs unchanged.
+- **Leonida pronunciation.** A listener using the optional Fennec pack reported an unnatural break between syllables. We are comparing how the Studio voices stress the syllables in "Leo ni da" in complete sentences. The separate Fennec recordings still need a listening check. R5.3 leaves the voice packs unchanged.
 - **Original pop host.** Audition a British presenter with short, dry observations about the drive, original jokes and space for the music. The voice and scripts are in development.
 - **Pause and resume.** Pause on foot beside a parked car for five seconds. Resume and check for silence, a repeated phrase or a sudden jump in volume.
 - **Calls and cutscenes.** Try skipped scenes, interrupted DJ lines, a manual pause and switching stations. Repeat on Spotify and extra stations. Check longer drives and saved mixes after a restart.
