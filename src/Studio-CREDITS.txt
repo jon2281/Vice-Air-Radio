@@ -1,0 +1,8 @@
+Vice Air Radio R4 preview
+Original radio scripts and context reports, developed with assistance from OpenAI Codex.
+Voices synthesized locally with Kokoro-82M (Apache-2.0), am_michael, af_heart and af_bella.
+https://huggingface.co/hexgrad/Kokoro-82M
+https://github.com/thewh1teagle/kokoro-onnx
+Song IDs use an installed Windows speech voice. No speech model is bundled.
+Inspired by the Linux host idea in https://github.com/kunaiss/GTA-6-Custom-Radio-Station/pull/80.
+No Fennec recordings, game audio, accounts or user music are included.

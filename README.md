@@ -1,93 +1,42 @@
 ![Vice Air Radio — in-car audio and phone player](docs/vice-air.svg)
 
-[**Downloads**](#downloads) · [**First drive**](#first-drive) · [**Phone & controls**](#phone--controls) · [**What's new**](#whats-new)
+<p align="center">Play Spotify, YouTube Music or your own tracks through the car radio.<br>Control playback from the in-game phone. Music and the DJ pause during detected cutscenes.</p>
 
-Play Spotify desktop or YouTube Music through your car speakers. Switch tracks from the in-game phone and let a local DJ take over between songs.
-
-> **Latest release · [R5.2](R5.2.md)**
-> Vice Air pauses music and the DJ for detected cutscenes. Music can resume while the mission continues. We've tested the scene signal, YouTube Music pause and return, and the optional [Vodka Presence](https://github.com/jon2281/Vodka-Presence) integration on Vodka Continued 1.1.2. [See results and remaining listening tests](docs/ROADMAP.md).
-
-## Downloads
-
-**Windows x64** · Start with [Custom Radio 2.0.0](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/releases/tag/v2.0.0), then install **R5.1b**. Already running public R5.1b? You can go straight to **After Hours**.
-
-| Installer | Downloads | Which one do I need? |
-| --- | --- | --- |
-| [**R5.2**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2/Vice-Air-R5.2-Windows-x64.zip) | [![R5.2 downloads](https://img.shields.io/github/downloads/jon2281/Vice-Air-Radio/r5.2/Vice-Air-R5.2-Windows-x64.zip?label=downloads&displayAssetName=false&labelColor=132438&style=flat&cacheSeconds=300&color=51f6e3)](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2/Vice-Air-R5.2-Windows-x64.zip) | **Latest release.** Plugin update for After Hours. [Installation and tests](R5.2.md) · [Checksum](R5.2-SHA256SUMS.txt) · [Source](Custom-Radio-v2.0.0-to-Vice-Air-R5.2.patch.txt) |
-| [**R5.1b**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.1b/Vice-Air-R5.1b-Windows-x64.zip) | [![R5.1b downloads](https://img.shields.io/github/downloads/jon2281/Vice-Air-Radio/r5.1b/Vice-Air-R5.1b-Windows-x64.zip?label=downloads&displayAssetName=false&labelColor=132438&style=flat&cacheSeconds=300&color=ff71a4)](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.1b/Vice-Air-R5.1b-Windows-x64.zip) | **Base installer.** Includes the phone and both Studio voices. [Notes](https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.1b) · [Checksum](R5.1b-SHA256SUMS.txt) · [Source patch](Custom-Radio-v2.0.0-to-Vice-Air-R5.1b.patch.txt) |
-| [**R5.2 Preview 1**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2-preview1/Vice-Air-R5.2-preview1-Windows-x64.zip) | [![R5.2 Preview 1 downloads](https://img.shields.io/github/downloads/jon2281/Vice-Air-Radio/r5.2-preview1/Vice-Air-R5.2-preview1-Windows-x64.zip?label=downloads&displayAssetName=false&labelColor=132438&style=flat&cacheSeconds=300&color=51f6e3)](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2-preview1/Vice-Air-R5.2-preview1-Windows-x64.zip) | **After Hours** is an optional upgrade for public R5.1b. Install before the R5.2 plugin update. [Notes](https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.2-preview1) · [Checksums](R5.2-preview1-SHA256SUMS.txt) · [Source patch](Custom-Radio-v2.0.0-to-Vice-Air-R5.2-preview1.patch.txt) |
-
-**[Start here: First drive →](#first-drive)**
-
-**Already have Preview 1?** Go straight to [the one-file R5.2 update](R5.2.md#install-or-roll-back). Your settings and mixes stay in place.
-
-### Optional add-ons
-
-| Pack | Downloads | What it adds |
-| --- | --- | --- |
-| [**Vice Air News**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5-preview1/Vice-Air-News-R5.zip) | [![Vice Air News downloads](https://img.shields.io/github/downloads/jon2281/Vice-Air-Radio/r5-preview1/Vice-Air-News-R5.zip?label=downloads&displayAssetName=false&labelColor=132438&style=flat&cacheSeconds=300&color=51f6e3)](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5-preview1/Vice-Air-News-R5.zip) | A separate station with 30 fictional reports. [Station setup](R5.1b.md#drive-3--separate-stations) |
-| [**The Fennec**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2-preview1/Vice-Air-Fennec-Original.zip) | [![The Fennec downloads](https://img.shields.io/github/downloads/jon2281/Vice-Air-Radio/r5.2-preview1/Vice-Air-Fennec-Original.zip?label=downloads&displayAssetName=false&labelColor=132438&style=flat&cacheSeconds=300&color=ff71a4)](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2-preview1/Vice-Air-Fennec-Original.zip) | 100 original host clips and 40 returns from the news by [MathGus Radio](https://mathgus.github.io/), [shared with permission](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/pull/80#issuecomment-7930044245). [Voice setup](docs/README.md#fennec-by-mathgus) |
-
-[Previous releases →](https://github.com/jon2281/Vice-Air-Radio/releases)
+<p align="center">
+  <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2.1/Vice-Air-Radio-5.2.1-Windows-x64.zip"><strong>Download Vice Air Radio · Windows x64</strong></a>
+  &nbsp; <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2.1/Vice-Air-Radio-5.2.1-Windows-x64.zip"><img align="absmiddle" alt="Windows ZIP downloads" src="https://raw.githubusercontent.com/jon2281/Vice-Air-Radio/download-counts/windows.svg"></a>
+</p>
+<p align="center">R5.2.1 · Full installer and update · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.2.1">Release notes &amp; checksum</a></p>
 
 ## First drive
 
-1. **Check the base.** Install [Custom Radio 2.0.0 for Windows](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/releases/tag/v2.0.0) and confirm it works in-game. If you already have public R5.1b, back up your files in step 2 and skip step 3.
-2. **Back up your files.** Save and close the game and runner. Copy your installed `plugins\gta6-custom-radio.asi` and the `plugins\gta6-custom-radio` folder, including settings and library, somewhere safe.
-3. **Install R5.1b.** Extract the entire [R5.1b ZIP](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.1b/Vice-Air-R5.1b-Windows-x64.zip) to a separate folder. Run **Vice Air R5.1b Setup.exe**, select the installed `plugins\gta6-custom-radio.asi` and confirm the backup.
-4. **Optional — add After Hours.** With the game closed, extract the [R5.2 Preview 1 ZIP](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2-preview1/Vice-Air-R5.2-preview1-Windows-x64.zip). Run **Vice Air R5.2 Preview 1 Setup.exe** and select the same installed plugin. Keep the Studio folder and backup. [How to restore R5.1b](R5.2-preview1.md#install-or-go-back)
-5. **Apply the [R5.2 cutscene update](R5.2.md#install-or-roll-back)** if you installed After Hours. Close the game and replace only the radio plugin. Keep your existing radio folder.
-6. **Queue one song.** Open Spotify desktop or launch YouTube Music through `plugins\gta6-custom-radio\dj-r4\RadioWeb.exe` in its dedicated Chrome window. Start a song, pause it and leave the player open.
-7. **Set up one station.** Launch the game. In **Pause → Custom Radio**, enable **Spotify / YouTube Music** and choose the matching **Music player**. Select **Wheel** mode, turn **Use game audio** on and **Multiple stations** off. Restart if prompted.
-8. **Try it in a car.** Turn on the radio and tune to **Custom**. Check that one song plays and the title matches. Skip a track, pause the game for five seconds, then resume. Listen for a skip or a jump in volume.
+You need a compatible Windows runner with [VISE](https://github.com/letilav0/VISE/releases) enabled. The ZIP includes the phone, both Studio voices and After Hours. **No earlier radio version is required.**
+
+1. **Extract** the entire ZIP outside your game folder. Close the game and runner.
+2. **Open `Vice Air Setup.exe`** and select **Browse**. Choose your runner or launcher, then **Install or update**. Setup keeps your settings, favorites and mixes.
+3. **Tune to Custom.** Start a song in your player and pause it. In **Pause → Custom Radio**, select the same player, **Wheel** and **Use game audio**. Pick **Custom** in the car.
+
+[YouTube Music and local files](docs/README.md#choose-a-source) · [Installation help and rollback](setup/README.md) · [Optional Discord activity](https://github.com/jon2281/Vodka-Presence)
 
 ## Phone & controls
 
-| Now Playing | Saved on PC | Song and artist search |
-| :---: | :---: | :---: |
-| [![Sunset player and local heart](docs/local.png)](docs/local.png) | [![Saved songs and three local mixes](docs/saved.png)](docs/saved.png) | [![Controller search keyboard](docs/search.png)](docs/search.png) |
-
-*Phone previews with sample tracks. Select a screen to enlarge it.*
+<p align="center">
+  <a href="docs/local.png"><img src="docs/local.png" alt="Play and pause on the phone" width="23%"></a>
+  &nbsp;&nbsp;
+  <a href="docs/saved.png"><img src="docs/saved.png" alt="Browse saved tracks and mixes" width="23%"></a>
+  &nbsp;&nbsp;
+  <a href="docs/search.png"><img src="docs/search.png" alt="Search your local lists" width="23%"></a>
+</p>
 
 | On the phone | Xbox | PlayStation | Keyboard |
 | --- | --- | --- | --- |
 | Play or pause | A | Cross | K or Enter |
 | Previous / next | LB / RB | L1 / R1 | J / L |
 | Switch player | X | Square | I |
-| Save or unsave on this PC | D-pad Right | D-pad Right | Right or H |
+| Save a track | D-pad Right | D-pad Right | Right or H |
 
-**On the radio wheel**, hold **D-pad Left** on Custom. Tap **X / Square** for next or hold for about **0.8 seconds** for previous. Release the button before closing the wheel.
+[Phone guide and mixes](docs/README.md) · [Optional stations and voices](docs/README.md#optional-audio) · [Report a problem](https://github.com/jon2281/Vice-Air-Radio/issues/new)
 
-**After parking**, turn **Follow car radio power** on to follow the car. For a timed fade, turn it off and enable **Keep music near parked car**. Try **25 m / 60 s**. Dialogue, calls and cutscenes have separate volume levels. Nearby conversations can sometimes lower the music.
+---
 
-[Phone walkthrough and local mixes](docs/README.md) · [Parking and dialogue](R5.1b.md#drive-2--parking-and-dialogue) · [Separate stations](R5.1b.md#drive-3--separate-stations)
-
-## What's new
-
-### The cutscene update
-
-- **During scenes** the DJ stops, queued breaks are cancelled and Custom and extra stations pause. Ordinary mission gameplay keeps its music. Manual pause still takes priority.
-- **After the scene** eligible playback resumes after a short delay to avoid music between camera cuts. The game must signal that a cutscene is playing.
-- **Optional Discord activity** uses a local bridge with [Vodka Presence](https://github.com/jon2281/Vodka-Presence). Choose which music fields, character or duo, generic mode and performance details to share. The radio works independently.
-
-### After Hours
-
-> “Danny, the woman you just dedicated that song to called back. She’d prefer the money.”
-
-- **After Hours** adds 110 host lines and 12 returns from the news to each Studio voice. Expect adult language and fictional sponsors.
-- **Saved rotation** remembers which clips were selected across restarts. Both Studio voices share a script list, so switching voices keeps your place.
-- **Local news** adds 60 reports across 30 cues for time, weather, area and police activity. The reporter works with Fennec too. The optional Fennec pack has its own host scripts.
-
-Choose **Pause → Custom Radio → Playback → DJ & news** to adjust the voice, spacing, local reports and spoken song titles. The host waits for suitable track changes.
-
-[Roadmap](docs/ROADMAP.md) · [Share feedback](https://github.com/jon2281/Vice-Air-Radio/issues/1) with your version, player and what you heard. Leave out full logs, private paths and account details.
-
-### Source and credits
-
-[Build the cutscene update](R5.2-BUILD.txt) · [Build R5.1b](R5.1b-BUILD.txt) · [Build After Hours](R5.2-preview1-BUILD.txt) · [Host scripts](R4-host-lines.json) · [Local reports](R4-local-lines.json)
-
-Thanks to [kunaiss and the Custom Radio contributors](https://github.com/kunaiss/GTA-6-Custom-Radio-Station), VISE and [MathGus](https://mathgus.github.io/) for [the Linux host concept](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/pull/80). Studio clips use [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). Developed with assistance from OpenAI Codex. The game, music, web profiles and personal Discord settings are excluded.
-
-The phone draws on [FruityMusic](https://github.com/hadobedo/FruityMusic) and adapts the [phone-kit](https://github.com/dazacode/phone-kit) approach under MIT, with thanks to vise-trailer and Palmshift.
-
-Vice Air’s modified radio code is [GPL-3.0-or-later](LICENSE), following the [upstream license](https://github.com/kunaiss/GTA-6-Custom-Radio-Station#license). Keep the credits and corresponding source with redistributed code. Third-party components keep their licenses. Game content and third-party voice recordings are outside this grant.
+[Source and credits](src/README.md) · [Testing](docs/ROADMAP.md) · [Previous releases](https://github.com/jon2281/Vice-Air-Radio/releases) · [GPL-3.0-or-later](LICENSE)

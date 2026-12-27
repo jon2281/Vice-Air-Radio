@@ -1,23 +1,30 @@
-[← Vice Air Radio](../README.md) · [Downloads](../README.md#downloads) · [Roadmap and fixes](ROADMAP.md)
+[← Vice Air Radio](../README.md) · [Download for Windows](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2.1/Vice-Air-Radio-5.2.1-Windows-x64.zip) · [Installation help](../setup/README.md)
 
-![Vice Air Radio](vice-air.svg)
+# Using Vice Air
 
-# Vice Air phone walkthrough
+Install the full Windows ZIP once. The phone player and After Hours are included. The screenshots below show the earlier phone layout with sample metadata.
 
-**[R5.1b installer and first drive](../R5.1b.md)** · [Test results](../R5.1b.md#test-results)
+## Choose a source
 
-R5.1b includes the phone. Skip the separate P4 installer if you use R5.1b. The examples below show the shared controls with the P4 artwork.
+| Source | Before you start |
+| --- | --- |
+| Spotify | Open Spotify desktop, start a song, pause it and leave the app open. |
+| YouTube Music | With Google Chrome installed, open `plugins\gta6-custom-radio\dj-r4\RadioWeb.exe`. Use the dedicated Chrome window to sign in and queue a track. Pause the track and leave the window open. |
+| Local files | Place supported music files in `plugins\gta6-custom-radio\music` and select local playback. |
 
-Try this while parked. Allow a few seconds for the active music player to report its title and artwork. The screens below come from P4’s actual renderer with sample metadata. The record sleeve is Vice Air’s fallback when the player has no cover art.
+In **Pause → Custom Radio**, choose the matching **Music player** for a streaming source. Start with **Wheel** mode, **Use game audio** on and **Multiple stations** off. Restart if prompted. Tune to **Custom** in a car. Allow a few seconds for the player to report a title.
 
-## Install the phone
+## Using the radio wheel
 
-1. Follow [First drive](../README.md#first-drive) to install **public R4**. If you already use Phone P1, run its own installer again to restore R4. You can skip P1 entirely on a fresh install.
-2. Close the runner and game. Back up the plugins folder. Extract [Phone P4](https://github.com/jon2281/Vice-Air-Radio/releases/download/phone-p4/Vice-Air-Radio-Phone-P4-Windows-x64.zip) completely. Keep the files together. [Verify the ZIP](P4-SHA256SUMS.txt) before installing.
-3. Run **Vice Air Phone Setup.exe** and select `plugins\gta6-custom-radio.asi`. Setup is unsigned. It checks the R4 file, saves a backup and adds the phone icon to `scripts\vice-air`. Selecting the installed P4 file in the same installer restores R4.
-4. Play and pause a song in Spotify desktop or **YouTube Music - Radio R4**. Leave the app open. Launch the game and select the **Vice Air** record icon on the in-game phone. Release the selection button before using playback controls.
+Hold **D-pad Left** on Custom. Tap **X / Square** for next or hold for about **0.8 seconds** for previous. Release the button before closing the wheel.
 
-Our test target is Windows x64 with standalone VISE 0.7.1, overlay enabled, and game build 1.0.2.1. Other combinations need live testing.
+For a parked car, **Follow car radio power** follows the engine's radio behavior. For a timed fade, turn that off and enable **Keep music near parked car**. Try **25 m / 60 s**.
+
+During detected cutscenes, Vice Air pauses Custom and extra stations and stops the DJ. An interrupted DJ line is discarded. Music can resume after a short delay unless you paused it yourself or another condition is holding playback. Ordinary mission driving can still have music. [How cutscene pause works](../R5.2.md#what-you-should-hear)
+
+## Open the phone
+
+Select the **Vice Air** record icon on the in-game phone. Release the selection button before using playback controls.
 
 ## 1 · Play a song
 
@@ -57,40 +64,29 @@ These lists contain bookmarks only. They don’t save audio, sync account Likes,
 
 ## Optional audio
 
-### After Hours · R5.2 Preview 1
+### After Hours
 
-[Install the untested preview](../R5.2-preview1.md) over public R5.1b. Under **Playback → DJ & news**, choose Studio Male or Studio Female to hear the expanded catalog. The reporter can also play with Fennec. When changing Studio voices, the DJ keeps your place in the same script list.
+Choose **Playback → DJ & news** to select Studio Male or Studio Female, change the spacing and toggle local news. Both voices share a rotation history. After Hours includes adult humor and fictional sponsors.
 
-### News Desk
+### Separate stations
 
-With P4 installed and the game closed, extract the News Desk ZIP and copy **ViceAirNews.bank** to `scripts\vice-air`, beside `vice-air.png`. Back up an existing bank first. Enable **Playback → DJ & news → Radio DJ** and **Local updates**. Alternate takes rotate over time. Removing the bank restores the R4 selection.
+With **Use game audio** on and **Wheel** selected, switch on **Stations → Multiple stations**, enable the shared Spotify / YouTube Music source and restart. **Custom** now plays your local music folder. Use **Vice Air Spotify** and **Vice Air Music** for the individual desktop players.
 
-> “Thanks to the Vice Beach eyewitness who sent us twelve minutes of his forehead. Flip the phone, Rudy.”
->
-> — Studio return, News Desk
+[**Download Vice Air News**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5-preview1/Vice-Air-News-R5.zip) &nbsp; [![News ZIP downloads](https://raw.githubusercontent.com/jon2281/Vice-Air-Radio/download-counts/news.svg)](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5-preview1/Vice-Air-News-R5.zip)
 
-**Game news interval** is a separate experiment. Zero keeps it off. With game audio enabled and a powered car tuned to Custom, try one minute for a short test. A track change makes a search possible. It may skip a bulletin, pick another spoken segment or briefly interrupt music. The public package excludes game audio and the game-derived advertising list.
+For a separate station with 30 fictional bulletins, close the game and extract the pack. Copy the entire **Vice Air News** folder into `plugins\gta6-custom-radio\stations`. Leave its name unchanged so the DJ stays out of the reports.
 
 ### Fennec by MathGus
 
-[**Download the original voice pack**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2-preview1/Vice-Air-Fennec-Original.zip) · [MathGus Radio](https://mathgus.github.io/) · [Creator permission](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/pull/80#issuecomment-7930044245)
+[**Download the original voice pack**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2-preview1/Vice-Air-Fennec-Original.zip) &nbsp; [![Fennec ZIP downloads](https://raw.githubusercontent.com/jon2281/Vice-Air-Radio/download-counts/fennec.svg)](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.2-preview1/Vice-Air-Fennec-Original.zip) · [MathGus Radio](https://mathgus.github.io/) · [Creator permission](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/pull/80#issuecomment-7930044245)
 
 Close the game and extract the ZIP. If already installed, keep your existing pack. Otherwise back up any previous **dj** folder outside the game, then copy **dj** into **plugins/gta6-custom-radio** beside **dj-r4**. Select **Playback → DJ & news → DJ voice → Fennec**. The 140 original recordings are ready to play. No conversion is needed.
-
-#### Alternative for an existing source pack
-
-The optional [importer](https://github.com/jon2281/Vice-Air-Radio/releases/download/phone-p4/Vice-Air-Fennec-Importer-P4.zip) works offline on a compatible pack you have permission to use. It contains **no voice recordings**. See [the original project](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/pull/80) and the exact revision in **START HERE.txt**.
-
-1. Install Python 3.11 or newer for Windows. In the extracted importer folder run `py -m pip install numpy soundfile==0.14.0`, then `py import_fennec.py`.
-2. Choose the original **mathgus** folder containing `lines.json`, then a separate empty output folder. Conversion creates **dj** with 100 host lines and 40 returns. The converter doesn’t install anything into the game.
-3. With the game closed, back up any existing `plugins\gta6-custom-radio\dj` folder elsewhere. Copy the new **dj** folder there. Keep **dj-r4** intact.
-4. Open **Playback → DJ & news → DJ voice → Fennec**. To undo, choose a Studio voice and restore your previous **dj** folder with the game closed.
 
 ## Quick fixes
 
 | What you see or hear | Try this first |
 | --- | --- |
-| Installer rejects the file | Check that this is public R4, with P1 restored first. Keep the backup and use the matching installer. |
+| Setup stops | Extract the whole ZIP outside the runner. Enable VISE, close the game and choose the runner executable. For custom folders see [manual installation](../setup/README.md#manual-installation). |
 | No track selected | Check the service in the header, start a song there, then try Play. Use the dedicated Chrome music window for YouTube Music. |
 | Two songs at once | Pause the unused desktop player, check **Use game audio**, then tune the car to Custom. |
 | No DJ between two songs | Check the spacing and wait for another track change away from dialogue or a call. |
