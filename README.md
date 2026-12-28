@@ -1,28 +1,43 @@
-![Vice Air Radio — in-car audio and phone player](docs/vice-air.svg)
+![Vice Air Radio • In-car audio and phone player](docs/vice-air.svg)
 
-<p align="center">Play Spotify, YouTube Music or your own tracks through the car radio.<br>Control playback from the in-game phone. Music and the DJ pause during detected cutscenes.</p>
+<p align="center">Listen to Spotify, YouTube Music or your own music in the car. Control playback from the in-game phone.</p>
 
 <p align="center">
-  <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.3/Vice-Air-Radio-5.3-Windows-x64.zip"><strong>Download Vice Air Radio · Windows x64</strong></a>
-  &nbsp; <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.3/Vice-Air-Radio-5.3-Windows-x64.zip"><img align="absmiddle" alt="Windows ZIP downloads" src="https://raw.githubusercontent.com/jon2281/Vice-Air-Radio/download-counts/windows.svg"></a>
+  <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.4/Vice-Air-Radio-5.4-Windows-x64.zip"><strong>Download Vice Air Radio R5.4 · Windows x64</strong></a>
+  &nbsp; <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.4/Vice-Air-Radio-5.4-Windows-x64.zip"><img align="absmiddle" alt="Latest Windows ZIP downloads" src="https://raw.githubusercontent.com/jon2281/Vice-Air-Radio/download-counts/windows.svg"></a>
 </p>
-<p align="center">R5.3 · Full installer and update · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.3">Release notes &amp; checksum</a></p>
-
-**New in R5.3** · YouTube Music waits for the car radio to power on. Step outside and the music fades into the parked car's speakers, with distance, direction and door muffling. [Listening tests and next steps](docs/ROADMAP.md)
+<p align="center">One ZIP for first installs and updates · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.4">Release notes and checksum</a></p>
 
 ## First drive
 
-You need a compatible Windows runner with [VISE](https://github.com/letilav0/VISE/releases) enabled. The ZIP includes the phone, both Studio voices and After Hours. **No earlier radio version is required.**
+You need a working Windows runner with [VISE](https://github.com/letilav0/VISE/releases) enabled and .NET Framework 4.8. The phone player, After Hours, two hosts and optional DJ Nina are included.
 
-1. **Extract** the entire ZIP outside your game folder. Close the game and runner.
-2. **Open `Vice Air Setup.exe`** and select **Browse**. Choose your runner or launcher, then **Install or update**. Setup keeps your settings, favorites and mixes.
-3. **Tune to Custom.** Start a song in your player and pause it. In **Pause → Custom Radio**, select the same player, **Wheel** and **Use game audio**. Pick **Custom** in the car.
+1. **Extract** the entire ZIP outside the runner folder. Close the game and runner.
+2. Open **Vice Air Setup.exe**. Select **Browse…**, choose your runner or launcher, and click **Install or update**. Keep **DJ Nina** checked to hear her. Setup preserves settings, favorites and mixes.
+3. Start a song in your player, then pause it. In **Pause → Custom Radio**, select the same source, **Wheel** and **Use game audio**. Tune to **Custom** in a car.
 
-[YouTube Music and local files](docs/README.md#choose-a-source) · [Installation help and rollback](setup/README.md) · [Optional Discord activity](https://github.com/jon2281/Vodka-Presence)
+<p align="center"><a href="docs/setup.png"><img src="docs/setup.png" width="470" alt="Setup showing Browse, the DJ Nina checkbox and Install or update"></a></p>
 
-For the exterior effect, switch **Follow car radio power** off and **Keep music near parked car** on. The [player guide](docs/README.md#using-the-radio-wheel) explains what to expect. Pair the radio with [Vodka Presence 3.5.2](https://github.com/jon2281/Vodka-Presence) for optional vehicle speed, wanted level and music on Discord.
+[Player setup](docs/README.md#choose-a-source) · [Installation and rollback](setup/README.md) · [Optional Discord activity](https://github.com/jon2281/Vodka-Presence)
+
+## New in R5.4
+
+**DJ Nina** joins the regular presenters with 28 recorded lines, including reactions to the drive and your saved songs. Hear a sample right away by opening **Studio → ViceAirStudio.exe** from the extracted ZIP and pressing **Listen**. You can leave Studio closed while driving.
+
+**Smoother song changes.** Brief reconnect messages no longer take the DJ’s turn. A new check reduces leftover boost when a louder song follows a quiet one. The reporter and Studio hosts also have 28 updated readings of *Leonida*.
+
+[When Nina speaks](docs/dj-nina.md) · [What we tested and what’s next](docs/ROADMAP.md)
+
+## Create your own breaks
+
+![Vice Air Studio showing the script for The high note, Listen and Import WAV](docs/studio.png)
+
+**Optional for creators.** Preview recordings, compare WAVs and save a separate set. Local AI starts off. Normal playback needs no model download. For generated drafts, plan for extra memory, disk space and GPU use. We recommend closing the game before generating speech.
+
+[Studio guide and hardware notes](Studio/README.md) · [Meet Nina’s desk](docs/dj-nina.md#ninas-desk)
 
 ## Phone & controls
+
 
 <p align="center">
   <a href="docs/local.png"><img src="docs/local.png" alt="Play and pause on the phone" width="23%"></a>
@@ -43,4 +58,4 @@ For the exterior effect, switch **Follow car radio power** off and **Keep music 
 
 ---
 
-[Source and credits](src/README.md) · [Testing](docs/ROADMAP.md) · [Previous releases](https://github.com/jon2281/Vice-Air-Radio/releases) · [GPL-3.0-or-later](LICENSE)
+[Source and credits](src/README.md) · [Testing and roadmap](docs/ROADMAP.md) · [Previous releases](https://github.com/jon2281/Vice-Air-Radio/releases) · [GPL-3.0-or-later](LICENSE)

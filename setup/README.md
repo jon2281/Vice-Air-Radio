@@ -1,12 +1,27 @@
-# Vice Air Setup · Windows x64
+# Vice Air Setup · R5.4 for Windows x64
 
-Extract the whole release ZIP to a temporary folder outside your runner. Close the game and open **Vice Air Setup.exe**. Select **Browse…** and choose your runner or launcher, or paste its folder. Confirm **Install or update**.
+Use the same [release ZIP](../README.md) for a fresh install or an upgrade. You need a runner with VISE enabled and `vodka-continued.exe`, `vodka.exe` or `victory.exe` in its folder.
 
-Setup requires an existing VISE installation alongside `vodka-continued.exe`, `vodka.exe` or `victory.exe`. It checks the default plugin and script paths, then verifies each file against an inventory embedded in Setup. Keep the extracted `payload` folder beside the executable.
+1. Close the game. Extract the whole ZIP to a folder outside your runner.
+2. Open **Vice Air Setup.exe**. Keep the extracted `payload` folder beside it.
+3. Click **Browse…** and pick your runner or launcher. You can also paste the folder path.
+4. Choose whether to include **DJ Nina**, then click **Install or update**.
+5. Start the game as usual. Choose a player in **Custom Radio** and tune to **Custom** in a car.
+
+## Choosing DJ Nina
+
+The checkbox starts selected each time you open Setup. Her 28 recordings play from disk. You can leave the optional creation tools closed. Setup downloads no models and never starts a generator.
+
+| Your choice | What happens |
+| --- | --- |
+| Leave the box checked | Setup adds the guest recordings. You can re-enable Nina this way later. |
+| Clear the box | Setup skips the recordings and moves any matching R5.4 guest clips already installed to a dated backup. |
+
+If a different recording occupies a Nina slot, Setup stops before changing files. Clear the box to keep your custom take, or move it somewhere safe before trying again. Extra recordings and edited clips stay in place.
 
 ## What changes
 
-Setup copies only the 520 files in the reviewed inventory. Identical files are skipped. Existing `radio.ini` and `music\put your music here.txt` files are kept. Favorites, mixes, phone options, listening history and your own music stay in place. Setup does not install VISE, start the game or contact a server.
+Setup checks both VISE folders and verifies the package against an embedded list of filenames and hashes. Identical files are skipped. Existing `radio.ini` and `music\put your music here.txt` files are kept. Favorites, mixes, phone options, listening history and your own music stay in place. Setup does not install VISE, start the game or contact a server.
 
 If Setup reports a disabled or duplicate radio plugin, keep one active copy and move older copies outside the plugins directory. If you use custom VISE folders, follow the manual steps below.
 
@@ -14,11 +29,13 @@ If Setup reports a disabled or duplicate radio plugin, keep one active copy and 
 
 Before replacing files, Setup creates a dated folder under **Vice Air Backups** inside the runner folder. On failure it tries to restore the previous files automatically. Keep that folder until you have tested playback.
 
-To roll back manually, close the game and open the dated backup. Review `added.txt` and move only the listed files that are still unchanged outside the runner. Preserve any files you edited. Copy the contents of `previous` into the runner folder if present. Leave the pending directory alone. It holds staging copies.
+To roll back manually, close the game and open the dated backup. Review `added.txt` and move only the listed files that are still unchanged outside the runner. Preserve any files you edited. Copy the contents of `previous` into the runner folder if present. That folder also contains any Nina clips listed in `parked.txt`. Leave the `pending` directory alone. It holds staging copies.
 
 ## Manual installation
 
 Back up the radio plugin, its data folder and the phone tile. Copy the contents of `payload\plugins` and `payload\scripts` into the corresponding active VISE folders. On an upgrade, keep your existing radio configuration and library files. For a manual installation, check the release ZIP against its published checksum before copying anything.
+
+The guest pack lives under `plugins\gta6-custom-radio\dj-r4` in the `FennecLocal`, `NinaEvents` and `NinaFavorites` folders. Skip these three folders if you only want the base radio. Keep any custom recordings safe before a manual update.
 
 ## Build and test
 
@@ -28,6 +45,8 @@ Use Windows x64 and .NET Framework 4.8. In PowerShell from the repository root, 
 .\setup\Build.ps1 -PackageRoot $folder -Test
 ```
 
-The build reads the inventory from the payload and checks a fixed SHA-256 digest of the sorted relative names and per-file hashes. Developers changing the payload must review it and update the digest. The tests use temporary runner files under a new scratch directory and need the game closed. They exercise fresh installation, repeat installation, upgrades, conflicts, a damaged payload and interrupted writes. No game or plugin code is executed.
+The build checks a fixed SHA-256 digest of the sorted relative names and per-file hashes. Developers changing the payload can use `-InventoryOnly` to print the candidate digest. Review the changed files before updating the approved digest in the build script.
+
+Tests use temporary runner files and need the game closed. They exercise fresh installation with and without Nina, repeated installs, guest conflicts, upgrades, damaged packages and interrupted writes. The tests never execute the game or plugin. Add `-PreviewPath "$folder\Setup.png"` to render the installer with an example folder.
 
 The installer source uses the repository's GPL-3.0-or-later license.

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="420" viewBox="0 0 1160 420" role="img" aria-labelledby="title desc">
+<title id="title">Now Playing phone bubble · concept</title><desc id="desc">A proposed music card above phone notifications with artwork, track, artist, previous, pause and next. Controller and keyboard support planned.</desc>
+<defs>
+<linearGradient id="sky" x1="0" x2="1" y1="0" y2=".5"><stop stop-color="#0b3447"/><stop offset=".53" stop-color="#11192f"/><stop offset="1" stop-color="#472442"/></linearGradient>
+<linearGradient id="cover" x1="0" x2=".5" y1="0" y2="1"><stop stop-color="#fcac82"/><stop offset=".52" stop-color="#f45d8e"/><stop offset="1" stop-color="#433080"/></linearGradient>
+<linearGradient id="glass" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#1f5164"/><stop offset="1" stop-color="#28304a"/></linearGradient>
+</defs>
+<rect width="1160" height="420" rx="24" fill="url(#sky)"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f2f7ff">
+<text x="50" y="70" font-size="19" font-weight="700" letter-spacing="3" fill="#7ef4da">PHONE    /    CONCEPT</text>
+<text x="47" y="151" font-size="65" font-weight="700" letter-spacing="-2">Now Playing</text>
+<text x="50" y="205" font-size="26" fill="#cfdeee">Open the phone. See the song.</text>
+<text x="50" y="245" font-size="26" fill="#cfdeee">Stay above your notifications.</text>
+<rect x="50" y="295" width="337" height="54" rx="27" fill="#163747" stroke="#508b92"/>
+<path d="M80 309v26m-13-13h26" fill="none" stroke="#80f4d7" stroke-width="5" stroke-linecap="round"/>
+<text x="110" y="329" font-size="21" font-weight="600">Controller and keyboard</text>
+<path d="M596 420V92Q596 22 664 22H1025Q1093 22 1093 92V420" fill="#070f21" stroke="#7888a9" stroke-width="5"/>
+<path d="M610 420V92Q610 36 666 36H1023Q1079 36 1079 92V420" fill="url(#glass)"/>
+<rect x="787" y="45" width="115" height="22" rx="11" fill="#071121"/>
+<text x="648" y="74" font-size="19" font-weight="700">10:42</text>
+<rect x="1000" y="55" width="36" height="17" rx="5" fill="none" stroke="#eaf1ff" stroke-width="2"/><rect x="1004" y="59" width="23" height="9" rx="2" fill="#77efd8"/>
+<rect x="633" y="99" width="423" height="194" rx="30" fill="#101a31" stroke="#73efd2" stroke-width="2.5"/>
+<rect x="656" y="121" width="80" height="80" rx="14" fill="url(#cover)"/><circle cx="696" cy="155" r="20" fill="#ffd89c"/>
+<path d="M656 178h80m-78 8h76m-69 8h62" stroke="#211945" stroke-width="5"/>
+<text x="755" y="149" font-size="25" font-weight="700">Signal at Sunset</text>
+<text x="755" y="183" font-size="19" fill="#aac6de">Mira Bay  ·  Vice Air</text>
+<circle cx="845" cy="247" r="31" fill="#79f4d7"/>
+<path d="M836 235v24m17-24v24" stroke="#0a2230" stroke-width="7"/>
+<path d="M765 235v24l-21-12zm-27 0h5v24h-5zm187 0v24l21-12zm22 0h5v24h-5z" fill="#eff4ff"/>
+<text x="643" y="332" font-size="21" font-weight="600">Notifications</text>
+<rect x="634" y="350" width="421" height="62" rx="22" fill="#101a31" opacity=".65"/>
+<circle cx="670" cy="381" r="15" fill="#faac90"/>
+<path d="M705 375h195m-195 15h127" stroke="#6c839e" stroke-width="6" stroke-linecap="round"/>
+</g></svg>

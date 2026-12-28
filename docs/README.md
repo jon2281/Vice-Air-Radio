@@ -1,4 +1,4 @@
-[← Vice Air Radio](../README.md) · [Download for Windows](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.3/Vice-Air-Radio-5.3-Windows-x64.zip) · [Installation help](../setup/README.md)
+[← Vice Air Radio](../README.md) · [Download for Windows](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.4/Vice-Air-Radio-5.4-Windows-x64.zip) · [Installation help](../setup/README.md)
 
 # Using Vice Air
 
@@ -69,6 +69,10 @@ These lists contain bookmarks only. They don’t save audio, sync account Likes,
 [What we are working on for favorites, playlist playback and shuffle](ROADMAP.md#favorites-playlists-and-shuffle)
 
 ## Optional audio
+
+### DJ Nina and Vice Air Studio
+
+Leave **DJ Nina** checked in Setup. Her 28 guest lines work with the two included Studio hosts or an existing Fennec pack. [Listen and choose what plays](dj-nina.md) · [Optional creation tools](../Studio/README.md)
 
 ### After Hours
 

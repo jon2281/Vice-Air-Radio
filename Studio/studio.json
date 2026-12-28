@@ -1,0 +1,312 @@
+{
+  "clips": [
+    {
+      "id": "heart-004",
+      "name": "The high note",
+      "text": "Ooh, you saved this one! Can I do the high bit? Oh, he’s actually unplugged my microphone.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaFavorites/general-004.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-114",
+      "name": "White convertible",
+      "text": "He texted, “I’m outside in a white convertible.” Darling, it’s Vice City! Could you narrow it down to a hundred cars?",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-114.pcm"
+        }
+      ]
+    },
+    {
+      "id": "event-001",
+      "name": "The billboard",
+      "text": "Visibility’s awful in Vice City. I’ve just spent five minutes trying to let a bus pull out. It was a billboard.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaEvents/general-001.pcm"
+        }
+      ]
+    },
+    {
+      "id": "night-027",
+      "name": "After midnight",
+      "text": "If you’re about to text your ex, send it to me instead. I’m up. I’m nosy. And I’ve got a microphone.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaEvents/night-027.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-102",
+      "name": "Mum on line two",
+      "text": "It's DJ Nina on Vice Air! Mum? I know you're listening. Stop texting me to tell me I'm on the radio!",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-102.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-104",
+      "name": "The valet",
+      "text": "I gave the valet my keys and a little wink. He was absolutely lovely. Turns out he was waiting for the bus.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-104.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-109",
+      "name": "Request line",
+      "text": "Ooh, a request! Can I play something for a broken heart? Course I can, darling. What did you do?",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-109.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-111",
+      "name": "Night shift",
+      "text": "You're on Vice Air. If you're driving home after a long shift, I'll keep you company till you get there.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-111.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-112",
+      "name": "The driveway",
+      "text": "You're with Nina, on Vice Air. And if you're sitting in the driveway waiting for this one to finish... Same. I'm late for work!",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-112.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-113",
+      "name": "Live on Vice Air",
+      "text": "My date leaned in and whispered, “Are you wearing a wire?” I said, “Darling, you’re live on Vice Air. Say hello to your wife.”",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-113.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-101",
+      "name": "The receipt",
+      "text": "The petrol pump just asked if I wanted a receipt. No, darling. I want a minute.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-101.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-103",
+      "name": "The view",
+      "text": "Nina here. I've finally got a sea view in Vice City! The neighbour's taken his towels in.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-103.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-105",
+      "name": "Dusting",
+      "text": "One of my plastic flamingos just flew off. I've been dusting that bird for months.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-105.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-106",
+      "name": "The convertible",
+      "text": "I've been beside that convertible for six chapters of his audiobook. I think it's the sister.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-106.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-107",
+      "name": "Dedication",
+      "text": "Someone's asked for a song for the love of his life. Oh, bless. What breed?",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-107.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-108",
+      "name": "Wrong wave",
+      "text": "To the girl who waved back at me in traffic, I was drying my nails, babe. But I love you too.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-108.pcm"
+        }
+      ]
+    },
+    {
+      "id": "general-110",
+      "name": "Emergency contact",
+      "text": "My ex still has me down as his emergency contact. Well, I did warn you about the jet ski.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/general-110.pcm"
+        }
+      ]
+    },
+    {
+      "id": "news-041",
+      "name": "A correction",
+      "text": "That was the news. I've just been handed a correction. Apparently, I did say I'd pay for lunch.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/news-041.pcm"
+        }
+      ]
+    },
+    {
+      "id": "news-042",
+      "name": "Headlines",
+      "text": "Those were the headlines. You can unclench your jaw now.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/news-042.pcm"
+        }
+      ]
+    },
+    {
+      "id": "news-043",
+      "name": "Gorgeous colour",
+      "text": "That's the news. And if that was your car on the telly... gorgeous colour, by the way.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/news-043.pcm"
+        }
+      ]
+    },
+    {
+      "id": "news-044",
+      "name": "Still here",
+      "text": "Still with me, Vice City? Lovely. Let's have another one.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/FennecLocal/news-044.pcm"
+        }
+      ]
+    },
+    {
+      "id": "event-027",
+      "name": "Last leaf",
+      "text": "It's just you, me, and one bloke with a leaf blower. He's down to his last leaf.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaEvents/general-027.pcm"
+        }
+      ]
+    },
+    {
+      "id": "event-036",
+      "name": "In a hurry",
+      "text": "Quick word for anyone in a hurry. The next song starts at exactly the same time wherever you are.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaEvents/general-036.pcm"
+        }
+      ]
+    },
+    {
+      "id": "event-070",
+      "name": "Engine trouble",
+      "text": "That noise isn't the bass, love. Hang on, I'll turn it down. Yeah. I'd get that looked at.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaEvents/general-070.pcm"
+        }
+      ]
+    },
+    {
+      "id": "event-098",
+      "name": "Fame",
+      "text": "A few stars to your name and suddenly everyone wants to know where you are. Fame's awful, isn't it?",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaEvents/general-098.pcm"
+        }
+      ]
+    },
+    {
+      "id": "heart-001",
+      "name": "A request",
+      "text": "Oh, you put a heart on this one. I’m taking that as a request.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaFavorites/general-001.pcm"
+        }
+      ]
+    },
+    {
+      "id": "heart-002",
+      "name": "Backing vocals",
+      "text": "One of your favourites. I’ll leave you to do the backing vocals. Both parts.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaFavorites/general-002.pcm"
+        }
+      ]
+    },
+    {
+      "id": "heart-003",
+      "name": "Missed turning",
+      "text": "You’ve saved this one, and if you miss your turning halfway through the chorus, I saw nothing.",
+      "takes": [
+        {
+          "name": "DJ Nina · Radio take",
+          "file": "radio/NinaFavorites/general-003.pcm"
+        }
+      ]
+    }
+  ]
+}

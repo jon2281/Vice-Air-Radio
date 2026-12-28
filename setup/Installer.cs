@@ -1,4 +1,4 @@
-// Vice Air Radio R5.3 · GPL-3.0-or-later
+// Vice Air Radio R5.4 · GPL-3.0-or-later
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,6 +11,8 @@ using System.Text;
 internal static class Installer
 {
     const string Radio = @"plugins\gta6-custom-radio.asi";
+    const string Bank = @"plugins\gta6-custom-radio\dj-r4\";
+    static readonly string[] GuestBanks = { @"FennecLocal\", @"NinaEvents\", @"NinaFavorites\" };
     static readonly string[] Runners = { "vodka-continued", "vodka", "victory" };
     static readonly StringComparison IgnoreCase = StringComparison.OrdinalIgnoreCase;
 
@@ -18,6 +20,7 @@ internal static class Installer
     {
         internal string Name, Source, Destination, Before, After, Stage, Backup;
         internal bool Added { get { return Before == null; } }
+        internal bool Park { get { return After == null; } }
     }
 
     static void Require(bool ok, string error)
@@ -102,7 +105,13 @@ internal static class Installer
         }
     }
 
-    static IEnumerable<Change> Inventory(string source, string root)
+    static bool IsGuest(string name)
+    {
+        return name.EndsWith(".pcm", IgnoreCase) &&
+            GuestBanks.Any(folder => name.StartsWith(Bank + folder, IgnoreCase));
+    }
+
+    static IEnumerable<Change> Inventory(string source, string root, bool installGuest)
     {
         using (var data = Assembly.GetExecutingAssembly().GetManifestResourceStream("inventory.txt"))
         using (var reader = new StreamReader(data, Encoding.UTF8)) {
@@ -118,6 +127,18 @@ internal static class Installer
                 Require(File.Exists(file) && Digest(file) == row[1],
                     "A file is missing or changed. Extract the complete ZIP again.\n" + name);
                 string before = File.Exists(to) ? Digest(to) : null;
+                if (IsGuest(name)) {
+                    if (!installGuest) {
+                        // Only park our own recordings. A user edit or custom take
+                        // in this slot always stays in place, even on opt-out.
+                        if (before == row[1])
+                            yield return new Change { Name = name, Destination = to, Before = before };
+                        continue;
+                    }
+                    Require(before == null || before == row[1],
+                        "A different recording is already in this slot. Keep it by clearing the DJ Nina box, " +
+                        "or back up and move the file first.\n" + to);
+                }
                 if (before != null && (name == @"plugins\gta6-custom-radio\radio.ini" ||
                         name == @"plugins\gta6-custom-radio\music\put your music here.txt")) continue;
                 if (before == row[1]) continue;
@@ -130,6 +151,10 @@ internal static class Installer
     {
         item.Stage = Path.Combine(session, "pending", item.Name);
         item.Backup = Path.Combine(session, "previous", item.Name);
+        if (item.Park) {
+            Directory.CreateDirectory(Path.GetDirectoryName(item.Backup));
+            return;
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(item.Stage));
         File.Copy(item.Source, item.Stage);
         Require(Digest(item.Stage) == item.After, "Staging failed for " + item.Name);
@@ -142,6 +167,14 @@ internal static class Installer
     static void Undo(Change item)
     {
         Plain(item.Destination);
+        if (item.Park) {
+            Plain(item.Backup);
+            Require(!File.Exists(item.Destination) && Digest(item.Backup) == item.Before,
+                "Guest recording changed after backup.");
+            File.Move(item.Backup, item.Destination);
+            Require(Digest(item.Destination) == item.Before, "Could not restore " + item.Name);
+            return;
+        }
         Require(Digest(item.Destination) == item.After, "File changed after installation.");
         if (!item.Added) {
             Plain(item.Backup);
@@ -152,7 +185,7 @@ internal static class Installer
         } else File.Move(item.Destination, item.Stage);
     }
 
-    internal static string Apply(string sourcePath, string runnerPath, Action<int,int> progress)
+    internal static string Apply(string sourcePath, string runnerPath, Action<int,int> progress, bool installGuest = true)
     {
         string source = Folder(sourcePath), root = Folder(runnerPath);
         Require(!(root + "\\").StartsWith(source + "\\", IgnoreCase) &&
@@ -161,7 +194,7 @@ internal static class Installer
         Stopped();
         CheckRunner(root);
         // Write the executable plugin last, after its content is in place.
-        var changes = Inventory(source, root).OrderBy(c => c.Name == Radio).ToList();
+        var changes = Inventory(source, root, installGuest).OrderBy(c => c.Name == Radio).ToList();
         if (changes.Count == 0) return null;
         string session = Path.Combine(root, "Vice Air Backups",
             DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
@@ -169,17 +202,23 @@ internal static class Installer
         Require(!Directory.Exists(session), "Backup path already exists. Please retry.");
         foreach (var change in changes) Prepare(change, session);
         File.WriteAllLines(Path.Combine(session, "added.txt"), changes.Where(c => c.Added).Select(c => c.Name));
+        File.WriteAllLines(Path.Combine(session, "parked.txt"), changes.Where(c => c.Park).Select(c => c.Name));
         File.WriteAllText(Path.Combine(session, "RESTORE.txt"),
             "Close the game. Move the files named in added.txt out of the runner if unchanged. " +
             "Keep any settings and music you want to save. Copy the contents of previous, if present, " +
-            "into the runner folder. Leave pending files alone. They are temporary staging copies.");
+            "into the runner folder. The previous folder also contains any guest recordings listed in parked.txt. " +
+            "Leave pending files alone. They are temporary staging copies.");
         Stopped();
         var written = new Stack<Change>();
         try {
             foreach (var item in changes) {
                 if (written.Count % 25 == 0 || item.Name == Radio) Stopped();
                 Plain(item.Destination);
-                if (item.Added) {
+                if (item.Park) {
+                    Plain(item.Backup);
+                    Require(Digest(item.Destination) == item.Before, "A guest recording changed. Please retry.");
+                    File.Move(item.Destination, item.Backup);
+                } else if (item.Added) {
                     Directory.CreateDirectory(Path.GetDirectoryName(item.Destination));
                     File.Move(item.Stage, item.Destination);
                 } else {
@@ -187,7 +226,10 @@ internal static class Installer
                     File.Replace(item.Stage, item.Destination, null);
                 }
                 written.Push(item);
-                Require(Digest(item.Destination) == item.After, "Verification failed for " + item.Name);
+                if (item.Park)
+                    Require(!File.Exists(item.Destination) && Digest(item.Backup) == item.Before,
+                        "Backup failed for " + item.Name);
+                else Require(Digest(item.Destination) == item.After, "Verification failed for " + item.Name);
                 progress(written.Count, changes.Count);
             }
             return session;

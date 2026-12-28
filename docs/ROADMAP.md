@@ -1,6 +1,50 @@
-# Vice Air Radio · testing and next steps
+# Vice Air Radio · What’s next
 
-[Install the radio](../README.md) · [Player guide](README.md) · [Report an issue](https://github.com/jon2281/Vice-Air-Radio/issues/new)
+[Install R5.4](../README.md) · [Phone guide](README.md) · [Report a problem](https://github.com/jon2281/Vice-Air-Radio/issues/new)
+
+## Now Playing on the phone
+
+![Proposed music bubble with previous, pause and next above phone notifications](now-playing-concept.svg)
+
+**Planned for a future update.** Open the phone with your controller or keyboard and see a compact music bubble above notifications. The design shows artwork, track, artist and source. Select the bubble to play or pause, skip, or open the full player. We want navigation to return to the phone without losing your place. The illustration uses sample metadata.
+
+## Other work ahead
+
+- **Saved songs and mixes.** Replay a hearted track in its original player, queue a whole mix and support named playlists. For older bookmarks, ask you to confirm uncertain matches.
+- **Likes and shuffle.** Keep local hearts even if a service is offline. Explore separate, opt-in account sync and show confirmation only when the player supports it. Keep local queue shuffle distinct from the player’s own setting.
+- **Nina and Studio.** Explore more original line packs, reviewed track facts, optional taste-based suggestions and a choice of Leonida readings. We want a wider range of GPU measurements before recommending minimum hardware for generation.
+- **Audio.** Listen for brief jumps on skips and parked-car handoffs. Test interrupted DJ lines, skipped cutscenes and news returns on more players. Consider optional peak readings without recording audio.
+
+These are plans, with no fixed release dates. R5.4 stores hearts locally. Studio makes a text playlist from a favorites file you select. Neither action changes a streaming account.
+
+## R5.4 listening test
+
+| Check | Result |
+| --- | --- |
+| Four new lines | The high note, White convertible, The billboard and After midnight each reached the last frame once, in order, during a YouTube Music drive with Fennec. The listener reported smooth sound. |
+| Song changes | The earlier build mistook a temporary player prompt for the next track. The fix passed the live drive and a replay of both prompt types. |
+| Volume | Across 13 measured starts, gain never ended the first 200 ms higher than it began. Two reductions went from 1.65× to 0.76× and 1.08× to 0.65×. These are gain settings. Speaker peaks were not measured. |
+| Parked car | One 47 ms capture gap occurred near a handoff. The parked speaker reported no empty queues or short reads. |
+| Back to normal | Scheduling resumed and selected a regular local report. One news search found no suitable bulletin, so we still need a full news-to-DJ listening check. |
+
+The four-line drive used a dedicated test order. The release runs normal rotation. We checked both included Studio hosts with Nina in an offline mixer and verified all four edited takes frame by frame. We still want to hear the normal timing of saved-song replies and driving reactions on more PCs.
+
+**Offline checks.** Seven plugin tests, 47 installer checks including rollback, and 126 Studio checks passed. Local writing, Windows speech and a separate GPU voice draft ran on the development PC. See [Studio recommendations](../Studio/README.md) and [voice credits](../src/Studio-CREDITS.txt).
+
+## Favorites, playlists and shuffle
+
+A heart in R5.4 saves a bookmark on this PC. Replay can seek a matching song already loaded in the player. You can keep three local mixes. [Current controls and limits](README.md#2--save-search-and-make-a-mix)
+
+If reporting a problem, include the player, runner and VISE versions and what you heard. Leave out private paths, usernames and full logs.
+
+## Multiplayer observation
+
+One group of 6M passengers reported hearing the driver's music in the car. We have not confirmed how it reached them. The radio feeds local game audio. We found no dedicated 6M audio sender in this plugin. A controlled two-PC test with an original spoken clip, no voice chat or screen sharing, and a passenger without the clip is still needed.
+
+[Earlier test reports](https://github.com/jon2281/Vice-Air-Radio/blob/r5.2.1/docs/ROADMAP.md) · [Companion testing](https://github.com/jon2281/Vodka-Presence/blob/main/docs/ROADMAP.md)
+
+<details>
+<summary>Earlier R5.3 listening results</summary>
 
 ## R5.3 listening test
 
@@ -18,30 +62,4 @@ Timing counters cannot measure clipping at the speakers. The game does not label
 
 The full installer passed 24 offline checks covering a clean install, upgrades, settings preservation, rollback and damaged files. A separate fresh-PC listening test is still open. The [earlier cutscene test](https://github.com/jon2281/Vice-Air-Radio/blob/r5.2.1/docs/ROADMAP.md) covers a natural story scene. Normal mission driving can have music.
 
-## Favorites, playlists and shuffle
-
-**In R5.3** the heart adds a bookmark to **Saved on PC**. Up to three mixes can hold those bookmarks across restarts. Replay can seek a matching track that is already loaded. Playlist export opens searches. A heart in Vice Air does not confirm a like on a streaming account.
-
-**What we are working toward**
-
-1. **Play saved songs from the phone.** Open Favorites or a mix, choose a track or Play all, and move through the list in order or shuffle it locally. Support named playlists and remember the queue. Store the service and exact track ID or link where available. Ask for a match on older title-only bookmarks rather than choosing a different recording silently.
-2. **Connect likes to the right account.** Keep local saves available without signing in. Explore opt-in sync for Spotify and YouTube Music individually, confirm each change with the service and show a separate account status. A failed or unavailable account action should never erase a local heart.
-3. **Make shuffle reliable.** A listener reported that shuffle did not consistently match the selected player. Check source and account changes, external toggles and restarts. Keep a local queue's shuffle separate from the player's setting. Show the player's actual state when the app can confirm it.
-
-These are development goals. Account features depend on the player, user permissions and supported controls. [Current controls and limits](README.md#2--save-search-and-make-a-mix)
-
-## Next listening checks
-
-- **Leonida pronunciation.** In a local test, 22 reporter clips and six Studio clips now say *lee-uh-NYE-duh*. The reporter can play while Fennec is selected. None of the 140 original Fennec scripts mention Leonida. We want a setting to hear both readings, choose one and restore the original. The R5.3 download keeps the original voices.
-- **DJ Nina.** We are testing a British guest presenter with 12 original Vice City breaks and four returns after the news. We are comparing the first takes with different pacing, pauses and microphone sound at matched loudness. Her recordings are still in local testing.
-- **Pause and resume.** Pause on foot beside a parked car for five seconds. Resume and check for silence, a repeated phrase or a sudden jump in volume.
-- **Calls and cutscenes.** Try skipped scenes, interrupted DJ lines, a manual pause and switching stations. Repeat on Spotify and extra stations. Check longer drives and saved mixes after a restart.
-- **Audio diagnostics.** Investigate opt-in peak counters that keep no audio. Compare partial refills with actual buffer underruns before changing the exterior mix.
-
-Please include the player, runner and VISE versions and a short description of what you heard. Omit story details, account information, file paths and full logs.
-
-## Multiplayer observation
-
-One group of 6M passengers reported hearing the driver's music in the car. We have not confirmed how it reached them. The radio feeds local game audio. We found no dedicated 6M audio sender in this plugin. A controlled two-PC test with an original spoken clip, no voice chat or screen sharing, and a passenger without the clip is still needed.
-
-[Earlier test reports](https://github.com/jon2281/Vice-Air-Radio/blob/r5.2.1/docs/ROADMAP.md) · [Companion testing](https://github.com/jon2281/Vodka-Presence/blob/main/docs/ROADMAP.md)
+</details>

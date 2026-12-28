@@ -2,10 +2,11 @@
 
 [Install Vice Air Radio](../README.md) · [Build and test Setup](../setup/README.md#build-and-test)
 
-The [R5.3 Windows download](https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.3) includes the modified plugin source, installer source, offline tests and third-party notices in `Source`. The plugin adds a quieter YouTube Music startup, positional audio outside the car and optional activity data for [Vodka Presence](https://github.com/jon2281/Vodka-Presence).
+The [R5.4 Windows download](https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.4) includes the modified plugin source, installer source, offline tests and third-party notices in `Source`. The plugin includes DJ Nina guest routing, reconnect handling, a startup gain check and optional activity data for [Vodka Presence](https://github.com/jon2281/Vodka-Presence).
 
-- **Radio** · Follow the [build notes](R5.3-BUILD.txt) to apply the [complete R5.3 patch](Custom-Radio-v2.0.0-to-Vice-Air-R5.3.patch.txt) to the pinned Custom Radio 2.0.0 commit. Alternatively, copy the contents of `Source/Radio` over that clean checkout. Pick one method.
-- **Studio** · See the [host lines](R4-host-lines.json), [local reports](R4-local-lines.json), [render script](render.py) and [credits](Studio-CREDITS.txt).
+- **Radio** · Follow the [build notes](R5.4-BUILD.txt) to apply the [complete R5.4 patch](Custom-Radio-v2.0.0-to-Vice-Air-R5.4.patch.txt) to the pinned Custom Radio 2.0.0 commit. Alternatively, copy the contents of `Source/Radio` over that clean checkout. Pick one method.
+- **Guest recordings** · [Nina and Leonida inventory](Voice-inventory.csv) and [synthesis credits](Studio-CREDITS.txt). The optional [Vice Air Studio creator](../Studio/README.md) ships with source and tests.
+- **Studio hosts** · See the [host lines](R4-host-lines.json), [local reports](R4-local-lines.json), [render script](render.py) and [credits](Studio-CREDITS.txt).
 - **Web player** · Build [RadioWeb.cs](RadioWeb.cs) from this directory in a Windows Command Prompt with .NET Framework 4.8.
 
 ```bat

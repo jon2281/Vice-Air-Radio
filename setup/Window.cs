@@ -1,4 +1,4 @@
-// Vice Air Radio R5.3 · GPL-3.0-or-later
+// Vice Air Radio R5.4 · GPL-3.0-or-later
 using System;
 using System.Drawing;
 using System.IO;
@@ -7,19 +7,22 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Vice Air Setup")]
-[assembly: AssemblyVersion("5.3.0.0")]
+[assembly: AssemblyVersion("5.4.0.0")]
 internal sealed class SetupWindow : Form
 {
     readonly TextBox directory = new TextBox();
     readonly Label status = new Label();
     readonly Button browse = new Button(), install = new Button();
     readonly ProgressBar bar = new ProgressBar();
+    readonly CheckBox guest = new CheckBox();
+    readonly Label guestHint = new Label();
     bool busy, done;
 
-    void LabelAt(string text, Color color, float size, int top, int height)
+    void LabelAt(string text, Color color, float size, int top, int height, int width = 550)
     {
-        var label = new Label { Text = text, ForeColor = color, Font = new Font("Segoe UI", size, FontStyle.Regular) };
-        label.SetBounds(24, top, 514, height);
+        var label = new Label { Text = text, ForeColor = color, BackColor = Color.Transparent,
+            Font = new Font("Segoe UI", size, FontStyle.Regular) };
+        label.SetBounds(24, top, width, height);
         Controls.Add(label);
     }
 
@@ -34,28 +37,29 @@ internal sealed class SetupWindow : Form
         Controls.Add(button);
     }
 
-    SetupWindow()
+    internal SetupWindow()
     {
         Text = "Vice Air Setup";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         Font = new Font("Segoe UI", 10f);
-        ClientSize = new Size(564, 372);
+        ClientSize = new Size(600, 474);
+        DoubleBuffered = true;
         BackColor = Color.FromArgb(16, 24, 40);
         ForeColor = Color.White;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);
         var mint = Color.FromArgb(85, 240, 221);
         var pale = Color.FromArgb(203, 218, 237);
-        LabelAt("WINDOWS   /   R5.3", mint, 10, 20, 23);
-        LabelAt("Vice Air Radio", Color.White, 22, 43, 46);
-        LabelAt("Radio phone   ·   Studio voices   ·   After Hours   ·   Cutscene pause", pale, 10, 97, 26);
-        LabelAt("Choose the runner folder with VISE installed", Color.White, 11, 137, 27);
-        directory.SetBounds(27, 172, 402, 29);
+        LabelAt("WINDOWS   /   R5.4", mint, 10, 19, 23);
+        LabelAt("Vice Air Radio", Color.White, 23, 42, 46);
+        LabelAt("In-game phone   ·   Studio voices   ·   After Hours   ·   Cutscene pause", pale, 10, 92, 25);
+        LabelAt("Choose the runner folder with VISE installed", Color.White, 11, 142, 27);
+        directory.SetBounds(27, 179, 438, 29);
         directory.AccessibleName = "Runner folder";
         Controls.Add(directory);
-        ButtonAt(browse, "Browse…", pale, 441, 168, 95);
+        ButtonAt(browse, "Browse…", pale, 477, 175, 95);
         browse.Click += delegate {
             using (var picker = new OpenFileDialog {
                 Title = "Choose your runner or launcher",
@@ -66,13 +70,29 @@ internal sealed class SetupWindow : Form
                     directory.Text = Path.GetDirectoryName(picker.FileName);
             }
         };
-        status.SetBounds(24, 220, 514, 56);
+        var card = new Panel { BackColor = Color.FromArgb(28, 42, 64) };
+        card.SetBounds(27, 228, 545, 88);
+        Controls.Add(card);
+        guest.SetBounds(16, 10, 513, 27);
+        guest.Checked = true;
+        guest.Text = " DJ Nina   ·   28 prerecorded guest lines";
+        guest.ForeColor = mint;
+        guest.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+        guest.AccessibleName = "Include DJ Nina recordings";
+        card.Controls.Add(guest);
+        guestHint.SetBounds(37, 39, 492, 44);
+        guestHint.ForeColor = pale;
+        card.Controls.Add(guestHint);
+        guest.CheckedChanged += delegate { UpdateGuestHint(); };
+        UpdateGuestHint();
+        status.SetBounds(24, 333, 550, 54);
         status.ForeColor = pale;
         status.Text = "Close the game first. Setup keeps existing settings, favorites and mixes. Changed files are backed up in Vice Air Backups.";
         Controls.Add(status);
-        bar.SetBounds(27, 280, 509, 6);
+        bar.SetBounds(27, 390, 545, 6);
         Controls.Add(bar);
-        ButtonAt(install, "Install or update", mint, 374, 309, 162);
+        LabelAt("No downloads during setup", pale, 10, 419, 29, 338);
+        ButtonAt(install, "Install or update", mint, 410, 413, 162);
         install.Enabled = false;
         directory.TextChanged += delegate { install.Enabled = !String.IsNullOrWhiteSpace(directory.Text); };
         install.Click += delegate { if (done) Close(); else StartInstall(); };
@@ -80,11 +100,32 @@ internal sealed class SetupWindow : Form
         Shown += delegate { browse.Focus(); };
     }
 
+    void UpdateGuestHint()
+    {
+        guestHint.Text = guest.Checked ?
+            "Plays without an AI model. To turn Nina off later, reopen Setup, clear this box and install again." :
+            "Setup skips Nina and moves matching recordings to your backup. Your custom recordings stay in place.";
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        float sx = ClientSize.Width / 600f, sy = ClientSize.Height / 474f;
+        using (var pen = new Pen(Color.FromArgb(48, 64, 89), Math.Max(1, sy)))
+            e.Graphics.DrawLine(pen, 27*sx, 126*sy, 572*sx, 126*sy);
+        int[] wave = {5, 10, 18, 13, 6, 11, 24, 18, 9, 4, 10, 15, 7, 3};
+        using (var mint = new SolidBrush(Color.FromArgb(85, 240, 221)))
+        using (var peach = new SolidBrush(Color.FromArgb(255, 175, 143)))
+            for (int i=0; i<wave.Length; ++i)
+                e.Graphics.FillRectangle(i<9?mint:peach, (465+i*8)*sx, (53-wave[i])*sy, 4*sx, 2*wave[i]*sy);
+    }
+
     void StartInstall()
     {
         string folder = directory.Text;
+        bool includeGuest = guest.Checked;
         busy = true;
-        directory.Enabled = browse.Enabled = install.Enabled = false;
+        directory.Enabled = browse.Enabled = install.Enabled = guest.Enabled = false;
         bar.Value = 0;
         status.Text = "Checking the package and backing up changes…";
         ThreadPool.QueueUserWorkItem(delegate {
@@ -96,13 +137,13 @@ internal sealed class SetupWindow : Form
                             status.Text = "Installing and verifying files   " + count + " / " + total;
                             bar.Value = count * 100 / total;
                         }));
-                    });
+                    }, includeGuest);
             } catch (Exception e) { error = e.Message; }
             BeginInvoke(new Action(delegate {
                 busy = false;
                 install.Enabled = true;
                 if (error != null) {
-                    browse.Enabled = directory.Enabled = true;
+                    browse.Enabled = directory.Enabled = guest.Enabled = true;
                     status.Text = "Setup stopped. Check the folder or package and try again.";
                     MessageBox.Show(this, error, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
