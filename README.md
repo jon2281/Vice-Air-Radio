@@ -8,6 +8,8 @@
 </p>
 <p align="center">One ZIP for first installs and updates · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.4">Release notes and checksum</a></p>
 
+<p align="center"><a href="https://github.com/jon2281/Vice-Rewind">Vice Rewind</a> · <a href="https://github.com/jon2281/Vodka-Presence">Vodka Presence</a> · <a href="https://github.com/jon2281">All projects</a></p>
+
 ## First drive
 
 You need a working Windows runner with [VISE](https://github.com/letilav0/VISE/releases) enabled and .NET Framework 4.8. The phone player, After Hours, two hosts and optional DJ Nina are included.
@@ -19,6 +21,10 @@ You need a working Windows runner with [VISE](https://github.com/letilav0/VISE/r
 <p align="center"><a href="docs/setup.png"><img src="docs/setup.png" width="470" alt="Setup showing Browse, the DJ Nina checkbox and Install or update"></a></p>
 
 [Player setup](docs/README.md#choose-a-source) · [Installation and rollback](setup/README.md) · [Optional Discord activity](https://github.com/jon2281/Vodka-Presence)
+
+### Want the music to rewind with your drive?
+
+[**Vice Rewind 5.2 Preview**](https://github.com/jon2281/Vice-Rewind#install) is a separate, optional mod for offline Story Mode. Its ZIP includes an R5.4 add-on for same-song sync, a Rewind Settings menu and 68 optional DJ Nina recordings. Install R5.4 first, then follow the two-folder guide. Keep your original radio plug-in as a backup. You can use the standard radio on its own.
 
 ## New in R5.4
 
