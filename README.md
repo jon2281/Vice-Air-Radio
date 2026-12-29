@@ -1,5 +1,10 @@
 ![Vice Air Radio • In-car audio and phone player](docs/vice-air.svg)
 
+<p align="center">
+  Built on <a href="https://github.com/kunaiss/GTA-6-Custom-Radio-Station/tree/v2.0.0"><strong>Custom Radio</strong></a> by <a href="https://github.com/kunaiss"><strong>kunaiss</strong></a> and contributors, based on <a href="https://github.com/mastersword64/GTA6-FM"><strong>GTA6-FM</strong></a> by mastersword64<br>
+  <sub>VISE · ViceHook · phone-kit · MinHook · <a href="CREDITS.md">All credits and licenses</a> · <a href="https://github.com/jon2281/GTA-6-Custom-Radio-Station/tree/vice-air">Source fork and history</a></sub>
+</p>
+
 <p align="center">Listen to Spotify, YouTube Music or your own music in the car. Control playback from the in-game phone.</p>
 
 <p align="center">
@@ -65,3 +70,5 @@ You need a working Windows runner with [VISE](https://github.com/letilav0/VISE/r
 ---
 
 [Source and credits](src/README.md) · [Testing and roadmap](docs/ROADMAP.md) · [Previous releases](https://github.com/jon2281/Vice-Air-Radio/releases) · [GPL-3.0-or-later](LICENSE)
+
+[Experimental source and open tests](https://github.com/jon2281/GTA-6-Custom-Radio-Station/tree/preview/vice-air-5.3.8) · [Credits and licenses](CREDITS.md)

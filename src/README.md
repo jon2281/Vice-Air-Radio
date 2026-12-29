@@ -21,6 +21,8 @@ The optional bridge writes to local shared memory only when a companion has crea
 
 ## Credits
 
+[Library authors and original license notices](../CREDITS.md) · [Git history based on Custom Radio](https://github.com/jon2281/GTA-6-Custom-Radio-Station/tree/vice-air)
+
 Thanks to [kunaiss and the Custom Radio contributors](https://github.com/kunaiss/GTA-6-Custom-Radio-Station), VISE and [MathGus](https://mathgus.github.io/) for [the Linux host concept](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/pull/80). Studio clips use [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). Developed with assistance from OpenAI Codex. The game, music, web profiles and personal Discord settings are excluded.
 
 The phone draws on [FruityMusic](https://github.com/hadobedo/FruityMusic) and adapts the [phone-kit](https://github.com/dazacode/phone-kit) approach under MIT, with thanks to vise-trailer and Palmshift.
