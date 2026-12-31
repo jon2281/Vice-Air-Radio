@@ -101,6 +101,34 @@ internal sealed class Session {
     private readonly Choices choices;
     internal readonly List<Clip> Clips;
     internal int ExplicitCount {get{return Clips.Count(HasPick);}}
+    internal bool HasRadioBank {get{return Clips.Count==28||Clips.Count==32||HasEncore;}}
+    internal bool HasEncore {get{return Clips.Count==64||Clips.Count==96;}}
+    internal static string Bank(string id){
+        if(id.StartsWith("encore-",StringComparison.Ordinal))return "Encore";
+        if(id.StartsWith("bonus-",StringComparison.Ordinal))return "Bonus";
+        return "Original";
+    }
+    internal static string Cue(string id){
+        return Bank(id)=="Original"?id:id.Substring(id.IndexOf('-')+1);
+    }
+    internal static string Category(string id){
+        var cue=Cue(id);
+        if(cue.StartsWith("rewind-"))return "Rewinds";
+        if(cue.StartsWith("news-"))return "After the news";
+        if(cue.StartsWith("heart-"))return "Saved songs";
+        if(cue.StartsWith("general-"))return "Studio breaks";
+        return "Driving & night";
+    }
+    private bool ValidId(string id){
+        if(string.IsNullOrEmpty(id))return false;
+        var bank=Bank(id);
+        if((bank=="Encore"&&!HasEncore)||(bank=="Bonus"&&Clips.Count!=96))return false;
+        var cue=Cue(id);
+        return Regex.IsMatch(cue,@"\A(?:general-1(?:0[1-9]|1[0-2])|news-04[1-4])\z")
+            ||(Clips.Count==17&&cue=="general-113")
+            ||(Clips.Count>=32&&Regex.IsMatch(cue,@"\Arewind-00[1-4]\z"))
+            ||(HasRadioBank&&Regex.IsMatch(cue,@"\A(?:general-11[34]|event-(?:001|027|036|070|098)|heart-00[1-4]|night-027)\z"));
+    }
     internal int RecordedCount {get{return Clips.Count(c=>c.takes.Count!=0);}}
     internal bool HasGeneral {get{return Clips.Any(c=>c.takes.Count!=0&&c.id.StartsWith("general-",StringComparison.Ordinal));}}
     internal bool HasPick(Clip c){return choices.picks.ContainsKey(c.id);}
@@ -139,7 +167,7 @@ internal sealed class Session {
         string manifest=Local("studio.json");
         if(!File.Exists(manifest))throw new InvalidDataException("Keep studio.json next to ViceAirStudio.exe in the same local folder.");
         var project=Read<Lineup>(manifest);
-        if(project==null||project.clips==null||(project.clips.Count!=16&&project.clips.Count!=17&&project.clips.Count!=28))
+        if(project==null||project.clips==null||(project.clips.Count!=16&&project.clips.Count!=17&&project.clips.Count!=28&&project.clips.Count!=32&&project.clips.Count!=64&&project.clips.Count!=96))
             throw new InvalidDataException("Keep the original studio.json beside ViceAirStudio.exe.");
         Clips=project.clips;
         string settings=Local("choices.json");
@@ -148,11 +176,12 @@ internal sealed class Session {
             throw new InvalidDataException("Check choices.json. Your file was left intact.");
         var ids=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach(var c in Clips){
-            if(c==null || !(Regex.IsMatch(c.id??"", @"\A(?:general-1(?:0[1-9]|1[0-2])|news-04[1-4])\z")
-                ||(Clips.Count==17&&c.id=="general-113") || (Clips.Count==28&&Regex.IsMatch(c.id??"", @"\A(?:general-11[34]|event-(?:001|027|036|070|098)|heart-00[1-4]|night-027)\z"))) ||
+            if(c==null || !ValidId(c.id) ||
                 !ids.Add(c.id)||string.IsNullOrWhiteSpace(c.name)||string.IsNullOrWhiteSpace(c.text))
                 throw new InvalidDataException("The lineup contains an unexpected slot. Restore studio.json from your ZIP.");
             if(c.takes==null)c.takes=new List<Take>();
+            if(HasEncore&&!c.takes.Any(t=>t!=null&&t.file=="radio/"+Slot(c.id)+".pcm"))
+                throw new InvalidDataException("Missing the original recording for "+c.name+".");
             List<Take> imports;
             if(choices.imports.TryGetValue(c.id,out imports)){
                 if(imports==null || imports.Any(x=>x==null || x.file==null || !x.file.StartsWith("imports/",StringComparison.Ordinal)))
@@ -161,7 +190,7 @@ internal sealed class Session {
             }
             var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach(var t in c.takes){
-                if(Clips.Count==28 && t!=null && t.file=="radio/"+Slot(c.id)+".pcm" &&
+                if(HasRadioBank && t!=null && t.file=="radio/"+Slot(c.id)+".pcm" &&
                    !string.IsNullOrWhiteSpace(t.name) && paths.Add(t.file))continue;
                 if(t==null || string.IsNullOrWhiteSpace(t.name) || !paths.Add(Local(t.file)) ||
                     !".wav".Equals(Path.GetExtension(t.file),StringComparison.OrdinalIgnoreCase))
@@ -180,6 +209,9 @@ internal sealed class Session {
             && Regex.IsMatch(t.name,@"\bdirected\b",RegexOptions.IgnoreCase))??c.takes.FirstOrDefault();
     }
     private static string Slot(string id){
+        if(Bank(id)=="Encore")return "NinaEncore/"+Cue(id);
+        if(Bank(id)=="Bonus")return "NinaBonus/"+Cue(id);
+        if(id.StartsWith("rewind-",StringComparison.Ordinal))return "NinaRewind/general-"+id.Substring(7);
         if(id.StartsWith("event-"))return "NinaEvents/general-"+id.Substring(6);
         if(id.StartsWith("heart-"))return "NinaFavorites/general-"+id.Substring(6);
         if(id=="night-027")return "NinaEvents/night-027";
@@ -242,7 +274,7 @@ internal sealed class Session {
             var t=Selected(c);
             if(t==null)throw new InvalidDataException(c.name+" needs a new choice. The previous take is unavailable.");
             // New packs preserve trigger IDs. Earlier projects compact regular and news takes.
-            string exportId=Clips.Count==28?Slot(c.id):c.id.StartsWith("general-",StringComparison.Ordinal)
+            string exportId=HasRadioBank?Slot(c.id):c.id.StartsWith("general-",StringComparison.Ordinal)
                 ?"general-"+(general++).ToString("000",System.Globalization.CultureInfo.InvariantCulture)
                 :"news-"+(news++).ToString("000",System.Globalization.CultureInfo.InvariantCulture);
             try{bytes.Add(exportId,Audio(t).Pcm);}
@@ -276,3 +308,4 @@ internal sealed class Session {
         }
     }
 }
+

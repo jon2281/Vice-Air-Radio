@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Vice Air Radio R5.5 · First drive</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#73ecd2;--blue:#aec8ef;--pink:#ffaeab;--panel:#171f31;--ink:#f3f7ff;--muted:#c1cce1}
+body{margin:0;background:#0b0f1a;color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif}
+main{max-width:1020px;padding:24px 36px 50px;margin:auto}
+a{color:var(--mint);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:white}a:focus-visible,summary:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+nav,footer{display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+nav b{color:var(--mint);margin-right:auto;letter-spacing:.09em;text-transform:uppercase;font-size:.83rem}
+img{display:block;max-width:100%;width:100%;height:auto}
+header>img{border-radius:17px;margin:21px 0}header p{font-size:1.13rem;margin:10px 0 0;max-width:790px}
+h1,h2,h3{letter-spacing:-.028em;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,4vw,2.8rem)}h2{font-size:1.55rem;margin:32px 0 12px}
+p{color:var(--muted);margin:10px 0 0}strong{color:var(--ink)}
+.flow{display:block;margin:24px 0}
+section{border-top:1px solid #314059;margin-top:27px;scroll-margin-top:10px}
+ol{padding:0;list-style:none;counter-reset:item;margin:0}
+li{position:relative;padding-left:41px;margin:17px 0;counter-increment:item;color:var(--muted)}
+li:before{content:counter(item);position:absolute;left:0;top:0;border-radius:100%;background:var(--mint);color:#0b2023;text-align:center;width:28px;line-height:28px;font-size:.9rem;font-weight:700}
+.split{display:grid;gap:14px 30px;grid-template-columns:1fr 1fr;align-items:center}
+figure{margin:0;padding:0}figure img{border-radius:12px;border:1px solid #34405b}
+figcaption{font-size:.86rem;color:var(--muted);text-align:center;margin:8px}
+aside{padding:16px 20px;border-radius:9px;border-left:4px solid var(--pink);background:#261d2a;color:#ffdddc;margin:20px 0}
+details{margin:16px 0;border-radius:14px;background:var(--panel);padding:17px 23px;overflow-wrap:anywhere}
+summary{font-weight:650;color:var(--mint);cursor:pointer}
+details .split{margin-top:18px}
+.panel{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:17px 0}
+.panel div{border-radius:14px;background:var(--panel);padding:19px}
+.panel b{display:block;color:var(--mint);font-size:1.4rem;margin-top:5px}
+code{font-size:.95em;color:var(--blue);overflow-wrap:anywhere}
+footer{border-top:1px solid #314059;margin-top:32px;padding-top:18px}
+@media(max-width:710px){main{padding:19px 18px 38px}.split,.panel{grid-template-columns:1fr}nav b{flex-basis:100%}.panel div{padding:13px 18px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}.panel b{font-size:1.13rem}header p{font-size:1rem}nav{gap:9px 16px}details{padding:15px 14px}h2{margin-top:26px}}
+@media print{*{color:#000!important;background:white!important}details{break-inside:avoid}figure,.panel,li{break-inside:avoid}a{text-decoration:none}}
+</style></head><body><main id="top"><nav><b>R5.5 &nbsp; / &nbsp; Windows x64</b><a href="#start">Install</a><a href="#car">In the car</a><a href="#nina">DJ Nina</a><a href="#restore">Restore</a></nav>
+<header><img src="docs/vice-air.svg" alt="Vice Air Radio"><h1>From the ZIP to your first song</h1><p>One setup includes the radio, the phone player and all <strong>96 DJ Nina recordings</strong>. You can start listening with Studio closed.</p></header><picture class="flow"><source media="(max-width: 680px)" srcset="docs/nina-drafts-mobile.svg"><img src="docs/nina-drafts.svg" alt="Include Nina in Setup, choose your host in Playback and tune to Custom."></picture><section id="start"><h2>Install or update</h2><div class="split"><div><ol>
+ <li><strong>Close the game and launcher.</strong> Back up your profile and extract the entire ZIP outside the game. Use an offline Story Mode profile with VISE enabled.</li>
+ <li>Open <strong>Vice Air Setup.exe</strong>. Choose <strong>Browse</strong> and pick the folder containing the runner for that profile. Leave DJ Nina checked and choose <strong>Install or update</strong>.</li>
+ <li>Start the game. Open <strong>Pause → Custom Radio Settings → Playback → DJ Nina &amp; AI Desk</strong>. Turn on <strong>DJ Nina (British)</strong> for recorded breaks. Reports and song names keep their own voices.</li>
+ </ol></div><figure><a href="docs/setup.png"><img alt="Setup with the DJ Nina checkbox enabled" src="docs/setup.png"></a><figcaption>Use your own runner folder. Click any screenshot to enlarge it.</figcaption></figure></div>
+ <p>Tested with Vodka Continued 1.1.4 in Legacy mode and VISE 1.2.1. We also checked VISE 1.2.2 offline. The game, launcher and VISE are separate. Keep one active radio plug-in.</p></section>
+ <section id="car"><h2>Choose a player and tune to Custom</h2><img src="docs/phone-player.svg" alt="Example of the player beneath Reminders" style="display:block;width:100%;height:auto;margin:16px 0 22px">
+ <p>In <strong>Custom Radio Settings → Sources</strong>, choose your player. For Spotify, keep the signed-in desktop player open. For YouTube Music, sign in to the dedicated Chrome player and queue a song. A new browser profile can need one manual Play press.</p>
+ <p>Open the in-game phone and look under <strong>Reminders</strong> for Previous, Play/Pause and Next. The wheel lists controls beside the music. Leave room between songs for Nina.</p>
+ <aside><strong>Old cover on the square tile?</strong> Close and reopen the wheel. We saw the left card change while the tile still showed the previous song.</aside>
+ <details><summary>Add a live station</summary><p>Copy a direct station stream URL. Use <strong>Sources → Your sources → Add copied station link</strong>. For the Windows editor, start the game once, then open <code>plugins/gta6-custom-radio/tools/Vice Air Sources.exe</code> in your installation. In the game choose <strong>Refresh new stations</strong>.</p></details>
+ <details><summary>Using Vice Rewind as well</summary><p>Install the separate <strong>Vice Rewind 5.3</strong> plug-in for supported song recovery, Rewind Settings and 12 recorded reactions. Skip the older 5.2 radio add-on with R5.5. Live streams and song changes can prevent a seek.</p></details></section>
+ <section id="nina"><h2>Hear Nina or write new lines</h2><div class="split"><div>
+ <p><strong>Listen in Studio.</strong> Keep the extracted Studio and payload folders together. Open <strong>Studio → ViceAirStudio.exe</strong>, select a line and click <strong>Listen</strong>. Compare all three takes for a cue or listen to the 12 rewind reactions.</p>
+ <p><strong>Hear her in the game.</strong> Enable her under Playback. The 96 recordings cover 32 situations. Fennec can still bring her in as a guest. No AI download is required.</p></div><figure><a href="docs/recordings.png"><img alt="The Studio library with 96 recorded takes and a Listen button" src="docs/recordings.png"></a><figcaption>Nina’s desk is at the top right of the library.</figcaption></figure></div>
+ <details><summary>Optional AI writer · use an existing Ollama model or set one up</summary><div class="split"><div><p>Close the game and open <strong>Nina’s desk → Set up AI writer</strong>. Start with 4B. Pick <strong>Use this writer</strong> if installed. If Ollama is stopped, start it and check again. New installs and downloads ask first.</p>
+ <p>Choose a theme and <strong>Write drafts</strong>. For session ideas, enable <strong>Draft after play</strong> and leave Studio open through the end of your drive. Browse with Left and Right on <strong>Playback → Latest drafts</strong>.</p>
+ <p>Writing makes text for review. It stays off air. Ollama can use a CPU or compatible GPU. The separate optional Qwen voice tool requires NVIDIA CUDA. <a href="Studio/README.md">Hardware and recording guide</a></p></div><figure><a href="docs/writer-ready.png"><img alt="Both local Qwen models detected" src="docs/writer-ready.png"></a><figcaption>Example with both writers already installed.</figcaption></figure></div></details></section>
+ <section id="restore"><h2>Keep your library and restore point</h2><p>Setup keeps your existing settings, favorites and mixes. Keep the dated folder under <strong>Vice Air Backups</strong>. Close the game before using the <a href="setup/README.md">manual recovery steps</a>. Back up your personal Studio work before changing the extracted folder.</p></section><footer><a href="#top">Back to top</a><a href="START%20HERE.txt">Plain text</a><a href="CHANGES.md">Changes</a><a href="BUILD-VICE-AIR.md">Build</a><a href="CREDITS.md">Credits</a><a href="LICENSE">License</a><a href="https://github.com/jon2281/GTA-6-Custom-Radio-Station">Project on GitHub ↗</a></footer></main></body></html>

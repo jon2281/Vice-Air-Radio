@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="344" viewBox="0 0 1080 344" role="img" aria-labelledby="title subtitle">
+<title id="title">The phone player</title>
+<desc id="subtitle">Illustrated example of the media row below Reminders. Select Previous, Play or pause, or Next.</desc>
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="1" y2="0.7"><stop stop-color="#0e3349"/><stop offset=".62" stop-color="#14162f"/><stop offset="1" stop-color="#271932"/></linearGradient>
+<linearGradient id="neon" x1="0" y1="0" x2=".9" y2=".9"><stop stop-color="#62edd9"/><stop offset="1" stop-color="#ff89ab"/></linearGradient>
+<linearGradient id="record" x1="0" x2=".7" y2=".95"><stop stop-color="#ffba74"/><stop offset=".52" stop-color="#ff548a"/><stop offset="1" stop-color="#441e67"/></linearGradient>
+</defs>
+<rect width="1080" height="344" rx="24" fill="url(#sky)"/>
+<rect x="1" y="1" width="1078" height="342" rx="23" stroke="#fff" stroke-opacity=".12" fill="none"/>
+<g font-family="Arial,Helvetica,sans-serif" fill="#faf7ff" font-weight="700">
+<text x="40" y="54" font-size="19" letter-spacing="3.5" fill="#62edd9">VICE AIR    /    R5.5</text>
+<text x="38" y="115" font-size="47" letter-spacing="-1.8">The phone player</text>
+
+<g font-weight="400" font-size="25" fill="#d8e5fa">
+<text x="40" y="165">Start a track. Open the phone</text>
+<text x="40" y="199">and look below Reminders.</text></g>
+<path d="M42 246H428" stroke="#e6d9ff" opacity=".2"/>
+<text x="40" y="295" font-size="22" fill="#62edd9">Previous  &#160; / &#160;  Play or pause  &#160; / &#160;  Next</text>
+<g transform="translate(520 22)">
+<rect x="0" y="0" width="526" height="300" rx="30" fill="#060d1c" stroke="#a4c5df" stroke-opacity=".28" stroke-width="2"/>
+<rect x="12" y="12" width="502" height="276" rx="22" fill="#24223f"/>
+<rect x="24" y="24" width="478" height="55" rx="13" fill="#393653"/>
+<circle cx="53" cy="52" r="12" stroke="#ffb36b" fill="none" stroke-width="3"/><path d="m47 51 5 5 8-9" fill="none" stroke="#ffb36b" stroke-width="3" stroke-linecap="round"/>
+<text x="82" y="60" font-size="23">Reminders</text>
+<rect x="24" y="90" width="478" height="186" rx="16" fill="#10182d"/>
+<g transform="translate(42 107)">
+<rect width="86" height="86" rx="11" fill="url(#record)"/>
+<circle cx="43" cy="41" r="25" fill="#ffe589"/><path d="M0 55h86v6H0zM4 64h79v4H4zM17 72h54v3H17z" fill="#57205f"/>
+<path d="M29 23l14 30 14-30" stroke="white" stroke-width="8" fill="none"/>
+</g>
+<text x="151" y="128" fill="#73eddb" font-size="16" letter-spacing="2.1">NOW PLAYING</text>
+<text x="150" y="161" font-size="28">Sunset Drive</text>
+<text x="151" y="189" font-size="20" font-weight="400" fill="#c2c6e2">Example track</text>
+<path d="M43 210H481" stroke="#fff" opacity=".22"/><path d="M43 210H222" stroke-width="3" stroke="#62edd9"/>
+<g transform="translate(262 243)">
+<path d="M-97 -12l-20 12 20 12ZM-121 -12h-4v24h4Z M97 -12l20 12-20 12ZM121-12h4v24h-4Z"/>
+<circle r="24" fill="#62edd9"/><path d="M-9-10h6v20h-6ZM3-10h6v20h-6Z" fill="#12192b"/>
+</g></g></g></svg>

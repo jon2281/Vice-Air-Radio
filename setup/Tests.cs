@@ -1,4 +1,4 @@
-// Vice Air Radio R5.4 · GPL-3.0-or-later
+// Vice Air Radio R5.5 · GPL-3.0-or-later
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -42,10 +42,10 @@ static class TestSetup
         Func<string> apply = () => Installer.Apply(payload, root, (n,total) => count=n);
         Func<string> without = () => Installer.Apply(payload, root, (n,total) => count=n, false);
         int all = Directory.GetFiles(payload, "*", SearchOption.AllDirectories).Length;
-        var guests = new[] {"FennecLocal", "NinaEvents", "NinaFavorites"}
+        var guests = new[] {"FennecLocal", "NinaEvents", "NinaFavorites", "NinaRewind", "NinaBonus", "NinaEncore"}
             .SelectMany(dir => Directory.GetFiles(Path.Combine(payload, @"plugins\gta6-custom-radio\dj-r4", dir), "*.pcm"))
             .Select(f => f.Substring(payload.Length+1)).ToArray();
-        Verify(guests.Length == 28, "complete guest inventory");
+        Verify(guests.Length == 96, "complete guest inventory");
         Refused(() => apply(), "VISE");
         File.WriteAllText(Path.Combine(root, "vise_core.dll"), "fixture");
         File.WriteAllText(Path.Combine(root, "xinput1_4.dll"), "fixture");
@@ -67,7 +67,7 @@ static class TestSetup
         Refused(() => Installer.Apply(corrupt, root, delegate{}), "missing or changed");
         Verify(!File.Exists(plugin), "tampered package blocked before writing");
         string clean = without();
-        Verify(count == all-28 && File.ReadAllLines(Path.Combine(clean,"added.txt")).Length == count, "clean without guest");
+        Verify(count == all-96 && File.ReadAllLines(Path.Combine(clean,"added.txt")).Length == count, "clean without guest");
         Verify(guests.All(f => !File.Exists(Path.Combine(root,f))), "no guest recordings when unchecked");
         Verify(without() == null, "repeated opt-out");
         Verify(File.Exists(tile) && File.Exists(ini) && File.Exists(plugin), "installed contents");
@@ -76,8 +76,8 @@ static class TestSetup
         }), "Changes rolled back");
         Verify(guests.All(f => !File.Exists(Path.Combine(root,f))), "rollback interrupted opt-in");
         string added = apply();
-        Verify(count == 28 && File.ReadAllLines(Path.Combine(added,"added.txt")).Length == 28, "opt-in");
-        Verify(guests.All(f => File.Exists(Path.Combine(root,f))), "28 guest recordings installed");
+        Verify(count == 96 && File.ReadAllLines(Path.Combine(added,"added.txt")).Length == 96, "opt-in");
+        Verify(guests.All(f => File.Exists(Path.Combine(root,f))), "96 guest recordings installed");
         Verify(apply() == null, "idempotence");
 
         string[] keep = {ini, hint, Path.Combine(path,"vice-air-phone.ini"),
@@ -92,17 +92,17 @@ static class TestSetup
         Refused(() => apply(), "different recording");
         Verify(File.ReadAllText(testGuest)=="my take", "protected existing recording");
         string parked = without();
-        Verify(count == 27 && File.ReadAllLines(Path.Combine(parked,"parked.txt")).Length == 27, "only matching files parked");
+        Verify(count == 95 && File.ReadAllLines(Path.Combine(parked,"parked.txt")).Length == 95, "only matching files parked");
         Verify(File.ReadAllText(testGuest)=="my take" && File.ReadAllText(userGuest)=="my extra guest clip", "preserve edited clips");
         Verify(guests.Skip(1).All(f => File.Exists(Path.Combine(parked,"previous",f))), "backup of parked recordings");
         File.Move(testGuest, Path.Combine(scratch,"custom-take"));
-        Verify(apply()!=null && count==28, "reinstall guest");
+        Verify(apply()!=null && count==96, "reinstall guest");
         Refused(() => Installer.Apply(payload, root, (n,total) => {
             if (n==12) throw new IOException("Simulated interrupted opt-out");
         }, false), "Changes rolled back");
         Verify(apply()==null, "interrupted opt-out restored all guest hashes");
-        Verify(without()!=null && count==28 && without()==null, "park all then repeat");
-        Verify(apply()!=null && count==28 && apply()==null, "opt back in");
+        Verify(without()!=null && count==96 && without()==null, "park all then repeat");
+        Verify(apply()!=null && count==96 && apply()==null, "opt back in");
         Verify(File.ReadAllText(userGuest)=="my extra guest clip", "unrelated audio unchanged");
         Verify(!File.Exists(Path.Combine(path,@"dj-r4\NinaAfterDark.once")), "no preview queue");
         File.WriteAllText(plugin, "old");
@@ -124,6 +124,126 @@ static class TestSetup
         Verify(Installer.Apply(payload, standard, delegate{})==null, "fresh full hashes");
     }
 
+    // Use only an extracted copy of the published R5.4 inventory as input.
+    // Runner and VISE in this test are text fixtures, never executable files.
+    static void UpgradeFrom54(string payload, string scratch, string previous)
+    {
+        string dir = Path.Combine(scratch, "upgrade from R5.4");
+        Directory.CreateDirectory(dir);
+        foreach (var f in new[] {"vodka-continued.exe", "vise_core.dll", "xinput1_4.dll"})
+            File.WriteAllText(Path.Combine(dir,f),"fixture");
+        var baseline = Directory.GetFiles(previous,"*", SearchOption.AllDirectories);
+        Verify(baseline.Length == 548,"prior payload");
+        foreach (var f in baseline) {
+            string dst = Path.Combine(dir,f.Substring(previous.Length+1));
+            Directory.CreateDirectory(Path.GetDirectoryName(dst));
+            File.Copy(f,dst);
+        }
+        string bank = @"plugins\gta6-custom-radio\dj-r4\";
+        string[] replaced = {@"FennecLocal\news-042.pcm", @"FennecLocal\news-044.pcm",
+            @"NinaEvents\general-027.pcm", @"NinaFavorites\general-001.pcm"};
+        string[] stay = {@"plugins\gta6-custom-radio\radio.ini", @"plugins\gta6-custom-radio\vice-air-favorites.tsv",
+            @"plugins\gta6-custom-radio\streams.txt", @"plugins\gta6-custom-radio\vice-air-mix-2.tsv",
+            @"plugins\gta6-custom-radio\vice-air-mix-1.tsv", @"plugins\Rewind.asi", @"plugins\Rewind-settings.ini"};
+        foreach (var f in stay) File.WriteAllText(Path.Combine(dir,f), "player fixture " + f);
+        var slot = Path.Combine(dir,bank,replaced[0]);
+        var first = File.ReadAllBytes(slot);
+        var second = File.ReadAllBytes(Path.Combine(dir,bank,replaced[1]));
+        Verify(!first.SequenceEqual(second), "different previous recordings");
+        File.WriteAllBytes(slot, second);
+        Refused(() => Installer.Apply(payload, dir, delegate{}), "different recording");
+        Verify(File.ReadAllBytes(slot).SequenceEqual(second), "old hash in wrong slot stays");
+        File.WriteAllText(slot, "private edit");
+        Refused(() => Installer.Apply(payload, dir, delegate{}), "different recording");
+        Verify(File.ReadAllText(slot)=="private edit", "edited old recording stays");
+        File.WriteAllBytes(slot, first);
+        string plug = @"plugins\gta6-custom-radio.asi";
+        var oldPlugin = File.ReadAllBytes(Path.Combine(dir,plug));
+        Refused(() => Installer.Apply(payload,dir,(n,total) => {
+            if(n==total) throw new IOException("interrupt after last file");
+        }), "Changes rolled back");
+        Verify(oldPlugin.SequenceEqual(File.ReadAllBytes(Path.Combine(dir,plug))), "radio plugin rolls back");
+        Verify(File.ReadAllBytes(Path.Combine(previous,bank,"CREDITS.txt")).SequenceEqual(File.ReadAllBytes(Path.Combine(dir,bank,"CREDITS.txt"))), "prior credits restored");
+        foreach (var name in replaced) {
+            string f=Path.Combine(bank,name);
+            Verify(File.ReadAllBytes(Path.Combine(previous,f)).SequenceEqual(File.ReadAllBytes(Path.Combine(dir,f))),"restore "+name);
+        }
+        Verify(!Directory.GetFiles(dir,"*.pcm",SearchOption.AllDirectories).Any(f => f.StartsWith(Path.Combine(dir,bank,"NinaEncore"),StringComparison.OrdinalIgnoreCase)), "no new takes left behind");
+        int count=0;
+        string backup=Installer.Apply(payload,dir,(n,total)=>count=n);
+        Verify(!String.IsNullOrEmpty(backup) && count==75,"R5.4 upgrade delta");
+        var addedFiles=File.ReadAllLines(Path.Combine(backup,"added.txt"));
+        Verify(addedFiles.Length==69 && addedFiles.Count(n=>n.EndsWith(".pcm"))==68,"68 new recordings");
+        Verify(addedFiles.Count(n=>n==@"plugins\gta6-custom-radio\tools\Vice Air Sources.exe")==1,"new station editor");
+        Verify(File.ReadAllText(Path.Combine(dir,bank,"CREDITS.txt")).Contains("All 96 recordings"),"updated voice credits");
+        Verify(File.ReadAllBytes(Path.Combine(previous,bank,"CREDITS.txt")).SequenceEqual(File.ReadAllBytes(Path.Combine(backup,"previous",bank,"CREDITS.txt"))),"original voice credits backed up");
+        foreach (var name in replaced) {
+            string f=Path.Combine(bank,name);
+            Verify(File.ReadAllBytes(Path.Combine(previous,f)).SequenceEqual(File.ReadAllBytes(Path.Combine(backup,"previous",f))),"backup "+name);
+            Verify(File.ReadAllBytes(Path.Combine(payload,f)).SequenceEqual(File.ReadAllBytes(Path.Combine(dir,f))),"replace "+name);
+        }
+        foreach(var f in stay) Verify(File.ReadAllText(Path.Combine(dir,f))=="player fixture "+f,"keep "+f);
+        Verify(Installer.Apply(payload,dir,delegate{})==null, "repeat from R5.4");
+        foreach (var name in replaced) {
+            var f=Path.Combine(bank,name);
+            File.Copy(Path.Combine(previous,f),Path.Combine(dir,f),true);
+        }
+        File.WriteAllText(slot, "private edit");
+        string parked=Installer.Apply(payload,dir,delegate{},false);
+        Verify(File.ReadAllLines(Path.Combine(parked,"parked.txt")).Length==95, "opt-out handles old and new takes");
+        Verify(File.ReadAllText(slot)=="private edit","opt-out keeps player's voice");
+        Verify(File.ReadAllBytes(Path.Combine(parked,"previous",bank,replaced[1])).SequenceEqual(second),"opt-out backed up original");
+        Verify(Installer.Apply(payload,dir,delegate{},false)==null, "repeat mixed opt-out");
+        Console.WriteLine("PASS real R5.4 payload, 68 added, 4 older takes, credits and one ASI upgraded, late rollback, mixed opt-out, private edits preserved");
+    }
+
+    static void UpgradeBridge(string payload, string scratch, string previous, string bridge)
+    {
+        string dir=Path.Combine(scratch,"optional bridge");
+        Directory.CreateDirectory(dir);
+        foreach (var f in new[] {"vodka-continued.exe", "vise_core.dll", "xinput1_4.dll"})
+            File.WriteAllText(Path.Combine(dir,f),"fixture");
+        foreach(var folder in new[]{previous,bridge}) {
+            foreach(var origin in Directory.GetFiles(folder,"*",SearchOption.AllDirectories)) {
+                string name=origin.Substring(folder.Length+1);
+                var to=Path.Combine(dir,name);
+                Directory.CreateDirectory(Path.GetDirectoryName(to));
+                File.Copy(origin,to,true);
+            }
+        }
+        string rev=@"plugins\Rewind.asi";
+        var replacements=Directory.GetFiles(bridge,"*.pcm",SearchOption.AllDirectories)
+            .Select(f=>f.Substring(bridge.Length+1)).Where(f=>!File.ReadAllBytes(Path.Combine(bridge,f)).SequenceEqual(File.ReadAllBytes(Path.Combine(payload,f)))).ToArray();
+        Verify(replacements.Length==7,"all seven optional replacements");
+        foreach(var name in replacements) {
+            string slot=Path.Combine(dir,name);
+            File.WriteAllText(slot,"player recording");
+            Refused(()=>Installer.Apply(payload,dir,delegate{}),"different recording");
+            Verify(File.ReadAllText(slot)=="player recording","preserve "+name);
+            File.Copy(Path.Combine(bridge,name),slot,true);
+        }
+        Refused(()=>Installer.Apply(payload,dir,(n,total)=>{
+            if(n==total)throw new IOException("late bridge interruption");
+        }),"Changes rolled back");
+        foreach(var name in replacements)
+            Verify(File.ReadAllBytes(Path.Combine(bridge,name)).SequenceEqual(File.ReadAllBytes(Path.Combine(dir,name))),"restore "+name);
+        int changed=0;
+        string backup=Installer.Apply(payload,dir,(n,total)=>changed=n);
+        Verify(changed==14 && !String.IsNullOrEmpty(backup),"11 replacements plus current radio ASI, credits and editor");
+        Verify(File.ReadAllLines(Path.Combine(backup,"added.txt")).Single()==@"plugins\gta6-custom-radio\tools\Vice Air Sources.exe","only new editor, no duplicate audio");
+        Verify(File.ReadAllBytes(Path.Combine(dir,rev)).SequenceEqual(File.ReadAllBytes(Path.Combine(bridge,rev))),"Rewind untouched");
+        foreach(var name in replacements) {
+            Verify(File.ReadAllBytes(Path.Combine(backup,"previous",name)).SequenceEqual(File.ReadAllBytes(Path.Combine(bridge,name))),"backup "+name);
+            Verify(File.ReadAllBytes(Path.Combine(payload,name)).SequenceEqual(File.ReadAllBytes(Path.Combine(dir,name))),"replace "+name);
+        }
+        Verify(Installer.Apply(payload,dir,delegate{})==null,"upgrade from bridge is repeatable");
+        foreach(var name in replacements)File.Copy(Path.Combine(bridge,name),Path.Combine(dir,name),true);
+        string opt=Installer.Apply(payload,dir,delegate{},false);
+        Verify(File.ReadAllLines(Path.Combine(opt,"parked.txt")).Length==96,"mixed version opt-out");
+        Verify(Installer.Apply(payload,dir,delegate{},false)==null,"optional bridge opt-out repeated");
+        Console.WriteLine("PASS R5.4 with Vice Rewind 5.2 bridge, 11 slot-safe replacements, player edits preserved, Rewind unchanged");
+    }
+
     static void CreateHandles(Control control)
     {
         // Create the native controls without opening an installer window.
@@ -131,11 +251,46 @@ static class TestSetup
         foreach (Control child in control.Controls) CreateHandles(child);
     }
 
+    static void UpgradeEarly55(string payload, string scratch, string prior)
+    {
+        var root=Path.Combine(scratch, "upgrade from early R5.5");
+        Directory.CreateDirectory(root);
+        foreach(var f in new[] {"vodka-continued.exe", "vise_core.dll", "xinput1_4.dll"})
+            File.WriteAllText(Path.Combine(root,f),"fixture");
+        var files=Directory.GetFiles(prior,"*",SearchOption.AllDirectories);
+        Verify(files.Length==617,"earlier R5.5 coverage");
+        foreach(var origin in files){
+            var target=Path.Combine(root,origin.Substring(prior.Length+1));
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.Copy(origin,target);
+        }
+        var personal=new[]{@"plugins\gta6-custom-radio\vice-air-favorites.tsv",
+            @"plugins\gta6-custom-radio\radio.ini", @"plugins\Rewind.asi", @"plugins\Rewind-settings.ini"};
+        foreach(var file in personal)File.WriteAllText(Path.Combine(root,file),"custom "+file);
+        var changes=new[]{@"plugins\gta6-custom-radio.asi", @"plugins\gta6-custom-radio\tools\Vice Air Sources.exe",
+                          @"plugins\gta6-custom-radio\dj-r4\CREDITS.txt"};
+        int delta=0;
+        var backup=Installer.Apply(payload,root,(n,total)=>delta=n);
+        Verify(delta==changes.Length && !String.IsNullOrEmpty(backup),"early release delta");
+        foreach(var file in changes){
+            Verify(File.ReadAllBytes(Path.Combine(payload,file)).SequenceEqual(File.ReadAllBytes(Path.Combine(root,file))),"new "+file);
+            Verify(File.ReadAllBytes(Path.Combine(prior,file)).SequenceEqual(File.ReadAllBytes(Path.Combine(backup,"previous",file))),"old "+file);
+        }
+        Verify(Directory.GetFiles(prior,"*.pcm",SearchOption.AllDirectories).All(f =>
+            File.ReadAllBytes(f).SequenceEqual(File.ReadAllBytes(Path.Combine(root,f.Substring(prior.Length+1))))),"all recordings unchanged");
+        foreach(var file in personal)Verify(File.ReadAllText(Path.Combine(root,file))=="custom "+file, "keep "+file);
+        Verify(Installer.Apply(payload,root,delegate{})==null,"repeat from early release");
+        Console.WriteLine("PASS earlier R5.5 to final, all recordings, user data and Rewind preserved");
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
         try {
             Test(args[0], args[1]);
+            if (args.Length>3) UpgradeFrom54(args[0], args[1], args[3]);
+            if (args.Length>4) UpgradeBridge(args[0], args[1], args[3], args[4]);
+            if (args.Length>5) UpgradeEarly55(args[0],args[1],args[5]);
             if (args.Length > 2) {
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);

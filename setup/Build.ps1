@@ -2,7 +2,10 @@ param(
     [Parameter(Mandatory=$true)][string]$PackageRoot,
     [switch]$Test,
     [switch]$InventoryOnly,
-    [string]$PreviewPath
+    [string]$PreviewPath,
+    [string]$PreviousPayload,
+    [string]$PreviousBridge,
+    [string]$Earlier55
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $PackageRoot).ProviderPath
@@ -29,13 +32,13 @@ $sha = [Security.Cryptography.SHA256]::Create()
 try { $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
 finally { $sha.Dispose() }
 if ($InventoryOnly) {
-    Write-Output "R5.4 inventory SHA-256 $hash for $($lines.Count) files."
+    Write-Output "R5.5 inventory SHA-256 $hash for $($lines.Count) files."
     return
 }
 # Changing the distribution requires a review of the exact relative names and contents.
-$approved = '4D157734DC98B2B6915EE24D77323AFD1FC03078CBEF782259149DA5434B8EB8'
+$approved = 'D0448240B0818FDC72C2A8D85C47E5F0248E4B5A7E4502F999C9AE6C37D9B073'
 if ($hash -ne $approved) {
-    throw "Unexpected R5.4 payload. Digest $hash for $($lines.Count) files."
+    throw "Unexpected R5.5 payload. Digest $hash for $($lines.Count) files."
 }
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('ViceAirBuild-' + [guid]::NewGuid().ToString('N'))
 $null = [IO.Directory]::CreateDirectory($scratch)
@@ -46,10 +49,24 @@ try {
         "$PSScriptRoot\Installer.cs", "$PSScriptRoot\Window.cs")
     & $compiler /target:winexe "/win32manifest:$PSScriptRoot\app.manifest" "/out:$scratch\Vice Air Setup.exe" @options
     if ($LASTEXITCODE) { throw 'Setup build failed' }
-    if ($Test -or $PreviewPath) {
+    if ($Test -or $PreviewPath -or $PreviousPayload) {
         & $compiler /target:exe /main:TestSetup "/out:$scratch\Tests.exe" @options "$PSScriptRoot\Tests.cs"
         if ($LASTEXITCODE) { throw 'Test build failed' }
-        if ($PreviewPath) {
+        if ($PreviousPayload) {
+            if (!$PreviewPath) { $PreviewPath = Join-Path $scratch "setup.png" }
+            $prior = (Resolve-Path -LiteralPath $PreviousPayload).ProviderPath
+            if ($PreviousBridge) {
+                $addon = (Resolve-Path -LiteralPath $PreviousBridge).ProviderPath
+                if ($Earlier55) {
+                    $early = (Resolve-Path -LiteralPath $Earlier55).ProviderPath
+                    & "$scratch\Tests.exe" $payload $scratch ([IO.Path]::GetFullPath($PreviewPath)) $prior $addon $early
+                } else {
+                    & "$scratch\Tests.exe" $payload $scratch ([IO.Path]::GetFullPath($PreviewPath)) $prior $addon
+                }
+            } else {
+                & "$scratch\Tests.exe" $payload $scratch ([IO.Path]::GetFullPath($PreviewPath)) $prior
+            }
+        } elseif ($PreviewPath) {
             & "$scratch\Tests.exe" $payload $scratch ([IO.Path]::GetFullPath($PreviewPath))
         } else { & "$scratch\Tests.exe" $payload $scratch }
         if ($LASTEXITCODE) { throw 'Setup tests failed' }

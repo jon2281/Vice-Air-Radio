@@ -1,4 +1,4 @@
-// Vice Air Radio R5.4 · GPL-3.0-or-later
+// Vice Air Radio R5.5 · GPL-3.0-or-later
 using System;
 using System.Drawing;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Vice Air Setup")]
-[assembly: AssemblyVersion("5.4.0.0")]
+[assembly: AssemblyVersion("5.5.0.0")]
 internal sealed class SetupWindow : Form
 {
     readonly TextBox directory = new TextBox();
@@ -52,9 +52,9 @@ internal sealed class SetupWindow : Form
         AutoScaleDimensions = new SizeF(96, 96);
         var mint = Color.FromArgb(85, 240, 221);
         var pale = Color.FromArgb(203, 218, 237);
-        LabelAt("WINDOWS   /   R5.4", mint, 10, 19, 23);
+        LabelAt("WINDOWS   /   R5.5", mint, 10, 19, 23);
         LabelAt("Vice Air Radio", Color.White, 23, 42, 46);
-        LabelAt("In-game phone   ·   Studio voices   ·   After Hours   ·   Cutscene pause", pale, 10, 92, 25);
+        LabelAt("Phone player   ·   DJ Nina   ·   After Hours   ·   Rewind support", pale, 10, 92, 25);
         LabelAt("Choose the runner folder with VISE installed", Color.White, 11, 142, 27);
         directory.SetBounds(27, 179, 438, 29);
         directory.AccessibleName = "Runner folder";
@@ -75,7 +75,7 @@ internal sealed class SetupWindow : Form
         Controls.Add(card);
         guest.SetBounds(16, 10, 513, 27);
         guest.Checked = true;
-        guest.Text = " DJ Nina   ·   28 prerecorded guest lines";
+        guest.Text = " DJ Nina   ·   96 prerecorded lines";
         guest.ForeColor = mint;
         guest.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
         guest.AccessibleName = "Include DJ Nina recordings";
@@ -91,7 +91,7 @@ internal sealed class SetupWindow : Form
         Controls.Add(status);
         bar.SetBounds(27, 390, 545, 6);
         Controls.Add(bar);
-        LabelAt("No downloads during setup", pale, 10, 419, 29, 338);
+        LabelAt("AI writing is optional in Studio", pale, 10, 419, 29, 338);
         ButtonAt(install, "Install or update", mint, 410, 413, 162);
         install.Enabled = false;
         directory.TextChanged += delegate { install.Enabled = !String.IsNullOrWhiteSpace(directory.Text); };
@@ -152,7 +152,7 @@ internal sealed class SetupWindow : Form
                 bar.Value = 100;
                 install.Text = "Done";
                 status.Text = (backup == null ? "Vice Air is already up to date." : "Installation complete.") +
-                    " Choose your player in Custom Radio and tune to Custom in a car.";
+                    " Select your player in Custom Radio Settings. For optional AI writing, open Studio and choose Nina’s desk.";
                 if (backup != null) MessageBox.Show(this, "Vice Air is ready. Your restore instructions are in\n\n" +
                     backup, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }));

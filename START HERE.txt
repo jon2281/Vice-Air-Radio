@@ -1,0 +1,41 @@
+VICE AIR RADIO    /    R5.5    /    WINDOWS x64
+Open First drive.html for pictures. One ZIP includes 96 DJ Nina recordings.
+
+INSTALL OR UPDATE
+
+1. Close the game and launcher. Keep a backup of your profile. Extract
+   this entire ZIP outside the game. Keep Studio and payload together.
+2. Open Vice Air Setup.exe. Browse to your launcher with VISE enabled.
+   Leave DJ Nina checked, then choose Install or update.
+3. Launch the game. In Pause > Custom Radio Settings > Sources, choose
+   a player. In Playback > DJ Nina & AI Desk, enable DJ Nina (British).
+   Tune to Custom in a car. Leave a gap between songs for a DJ break.
+
+The game, runner and VISE are separate. This is a Windows x64 release for
+offline Story Mode. We tested Vodka Continued 1.1.4 Legacy with VISE 1.2.1.
+VISE 1.2.2 passed offline checks. Keep a backup before updating VISE.
+Keep one copy of the radio plug-in active. Existing radio.ini settings,
+favorites and mixes stay in place. Keep your dated Vice Air Backups folder.
+For manual setup and rollback, read setup\README.md.
+
+OPTIONAL EXTRAS
+
+YouTube Music uses Chrome. Select it in Vice Air, sign in to its dedicated
+player if prompted and queue a song. If the browser needs a first click,
+press Play once. Keep Spotify open and signed in when using Spotify.
+
+The radio works with Studio closed. Open Studio\ViceAirStudio.exe once
+to link the optional desktop app. Choose Nina's desk > Set up AI writer.
+Choose an existing writer or approve the optional Ollama and model downloads.
+Studio drafts text for review. Automatic voice cloning is not included.
+
+For live stations, run the game once, then open the installed file
+plugins\gta6-custom-radio\tools\Vice Air Sources.exe. In the game use
+Sources > Your sources > Refresh new stations or Add copied station link.
+
+For rewind music sync and Nina's rewind reactions, use the separate
+Vice Rewind 5.3. Skip the older 5.2 radio add-on with this build.
+The square station tile sometimes keeps the last cover. Reopen the wheel.
+
+Source and credits   https://github.com/jon2281/GTA-6-Custom-Radio-Station
+Build and license    BUILD-VICE-AIR.md, CREDITS.md and LICENSE

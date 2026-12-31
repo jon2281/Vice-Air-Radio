@@ -1,28 +1,25 @@
-# Vice Air Studio · Optional tools for R5.4
+# Vice Air Studio · R5.5
 
-**Using R5.5 Preview?** Open the [updated guide for all 96 recordings and optional Ollama setup](https://github.com/jon2281/GTA-6-Custom-Radio-Station/blob/preview/vice-air-r5.5/Studio/README.md). The instructions below cover R5.4.
+**Just here to listen?** Leave DJ Nina checked in Setup. Enable **DJ Nina (British)** in Playback → DJ Nina & AI Desk. The recordings work with Studio closed.
 
-**Just want the radio?** You can leave Studio closed. The radio plays finished recordings from disk. It uses no language model or speech generator while you drive.
+Keep the extracted **Studio** and **payload** folders side by side in a place where you can save files. Run **ViceAirStudio.exe** once. That registers this copy for **Open AI Desk** in Vice Air. Keep your program files in place. If you move Studio, open it again from the new location.
 
-![Vice Air Studio with the guest takes loaded](../docs/studio.png)
+## Listen and compare
 
-## Listen or edit
+Select a cue and choose **Listen**. Choose **Compare versions** to hear the Original, Encore and Bonus takes for that cue. There are 32 cues with three takes each. **Play all 12 rewinds** auditions the rewind reactions. Press **Esc** to stop. Reports and spoken song names use their own voices.
 
-Extract the full release ZIP to a writable local folder on Windows x64. Keep **Studio** beside **payload** and open **ViceAirStudio.exe**. The player reads the 28 Nina takes directly from the extracted package. Studio never starts the game or changes its installed files.
+Try **Import WAV** for your own performance. Use 48 kHz mono 16-bit PCM, longer than 0.10 seconds and shorter than 12 seconds. Pick **Choose** and then **Save set** to export a dated copy of the selected takes. Keep your original ZIP. Exporting leaves the game unchanged.
 
-1. Choose a break and select **Listen**. The first four are the new After dark lines. **Read aloud** uses the default Windows voice to check wording.
-2. To compare your own recording, select **Import WAV**. Use mono 48 kHz, 16-bit PCM, longer than 0.10 seconds and up to 11.99 seconds. Select **Choose** to keep a take.
-3. **Save set** exports the selected recordings under a dated folder in **sets**. The three subfolders preserve radio breaks, event triggers and saved-song reactions. Exporting leaves the active radio unchanged. Keep your original package intact for updates.
+## Set up the optional writer
 
-Use **1–9** to listen, **Ctrl + 1–9** to choose, **Alt + Left/Right** to switch breaks and **Esc** to stop. Picks are stored in **choices.json**. Keep that file and the **imports**, **drafts** and **sets** folders if you move your work.
+1. Choose **Nina’s desk → Set up AI writer**. Studio checks Ollama on this computer at `127.0.0.1:11434`. If it is already installed but stopped, start Ollama and check again.
+2. Use a detected writer. The smaller [Qwen 4B](https://ollama.com/library/qwen3.5:4b) is the first choice. The larger [Qwen 27B](https://ollama.com/library/qwen3.8:27b) needs substantially more memory and storage. Studio recognizes these specific local tags. Leave your other models in place.
+3. If you need Ollama, you can approve the Windows installation or use the [official Windows installer](https://ollama.com/download/windows). After it starts, check again. Download a model only if you need it. The setup screen shows progress. The installer and model downloads require internet access.
+4. Choose **Use this writer**. With the game closed, choose a theme, press **Write drafts** and pick a line to edit. **Ideas** uses built-in material and works without Ollama. A batch can fall back to prepared material when new lines repeat or fail the writing checks.
 
-## Nina’s desk
+![Writer setup showing two installed local models](../docs/writer-ready.png)
 
-![Nina’s desk with local AI off](../docs/desk.png)
-
-- **Keep script** saves your own line locally. Start with 8–20 words. **Windows WAV** renders it with an installed Windows voice. Choose **Open drafts** to find the file, then import it for comparison.
-- **Make a playlist** asks you to select the installed radio’s `vice-air-favorites.tsv` under `plugins\gta6-custom-radio`. This creates a private text list of up to eight saved songs. Your player account and in-game mixes stay unchanged.
-- **Track facts** sends the typed artist and title to MusicBrainz only when you choose **Look up**. Review the linked recording. A release date can refer to a reissue.
+For **Draft after play**, leave Studio open through the end of the game. It uses a theme from recent radio cues. Read the results in the Inbox. The game can display up to three recent lines under **Playback → Latest drafts**. Use Left and Right to browse. New text stays off air. You choose what to record or import. The optional private next-drive recording experiment is outside this release.
 
 ## Hardware recommendations
 
@@ -39,39 +36,12 @@ Use **1–9** to listen, **Ctrl + 1–9** to choose, **Alt + Left/Right** to swi
 
 Writing a joke produces text. The optional voice tool creates a new performance. Nina’s recorded voice is already in the pack.
 
-<details>
-<summary>What we measured on an RTX 5090</summary>
+## Optional voice experiments
 
-For context, two development runs on an RTX 5090 with the game closed made 5.8–7.8 seconds of speech in about 20–22 seconds. Board memory use rose about 4.8 GiB. Those measurements used Qwen3-TTS **Base** for the recorded pack. The optional public helper uses **VoiceDesign**, so its requirements and timing can differ. The 5090 is our high-end test machine. A minimum specification is still open.
+Use **Windows WAV** to hear wording with a Windows voice. Experienced users with a local Qwen3-TTS VoiceDesign environment can set `VICEAIR_TTS_PYTHON` to the absolute path of its Python executable and `VICEAIR_TTS_MODEL` to the absolute path of the downloaded VoiceDesign folder. The helper in `Source/OptionalVoice.py` uses local files, CUDA, PyTorch, qwen-tts, SciPy and NumPy. Restart Studio after changing those variables. VoiceDesign makes a fresh interpretation. The matching performances in this pack are already recorded.
 
-</details>
+## Keep your work
 
-## Optional local AI
+Back up `choices.json`, imports, sets and drafts before replacing Studio. Keep these personal files out of public ZIPs. For development, work on a copy. Run `.\Source\Build.ps1` from this Studio directory in PowerShell with .NET Framework 4.8 installed. The build runs offline tests before it writes a new executable. Rebuilt binaries require the [radio verification steps](../BUILD-VICE-AIR.md).
 
-**Enable local AI** is off by default. Turn it on in Nina’s desk if you already have the tools below. You can use either feature independently. Studio never downloads a model. Turn the switch off to use Windows speech again.
-
-**Writing in R5.4.** Start [Ollama for Windows](https://ollama.com/download/windows) and run `ollama list` in PowerShell. If you already see `qwen3.5:4b`, use it as is. Otherwise, run `ollama pull qwen3.5:4b` once. Allow about 4 GB for the model in addition to [Ollama’s installation space](https://docs.ollama.com/windows). Pick one of seven themes, then select **Write drafts**. Studio sends the theme and writing instructions to `127.0.0.1:11434` and requests that the model unload after the job. Review the suggestions before saving. Drafts, playback history and your saved songs stay out of the prompt.
-
-**Voice generation for experienced users.** The optional Python helper generates a new English presenter take from a written direction. Expect a different performance and voice from the recorded Nina pack. It uses no reference recording. Start with a short script and close demanding games before rendering. A model can use several GB of disk space, system memory and GPU memory. We tested with an RTX 5090. Minimum GPU requirements remain unverified.
-
-1. Use an existing local environment with CUDA-enabled PyTorch, qwen-tts, NumPy and SciPy plus a complete local copy of Qwen3-TTS-12Hz-1.7B-VoiceDesign. Our test environment used Python 3.12, PyTorch 2.9.1 with CUDA 12.8 and qwen-tts 0.1.1. Other versions may also work.
-2. In Windows user environment variables, set `VICEAIR_TTS_PYTHON` to the absolute path of your trusted environment’s **python.exe** and `VICEAIR_TTS_MODEL` to its local **VoiceDesign** model directory. Use local, unlinked paths. Restart Studio.
-3. Enable local AI. **Render with Qwen** appears in place of **Windows WAV** if both variables are set. Select it to start one local Python process. The helper loads local weights, writes a 48 kHz WAV, then exits. **Listen** previews the result. Import it manually to include it in a set.
-
-## Build and tests
-
-Use a copy of the extracted package on Windows x64 with .NET Framework 4.8, WPF and System.Speech available. From PowerShell inside **Studio**, run the build script.
-
-~~~powershell
-.\Source\Build.ps1 -TestFolder "$PWD\checks"
-~~~
-
-This builds the desktop executable, runs the offline tests and puts the test program and example renders in **checks**. The optional commands below run further checks. Use a disposable copy for the first command because it creates an exported set and a sample draft. The last command requires a running local Ollama service.
-
-~~~powershell
-.\checks\StudioTests.exe --fixture "$PWD"
-.\checks\StudioTests.exe --speech
-.\checks\StudioTests.exe --drafts
-~~~
-
-The Studio source follows the repository’s GPL-3.0-or-later license. External software, optional models and speech recordings retain their respective terms.
+[First drive](../README.md) · [Recording credits](../CREDITS.md) · [Back to the radio](https://github.com/jon2281/GTA-6-Custom-Radio-Station)

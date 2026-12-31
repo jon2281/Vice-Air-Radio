@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="344" viewBox="0 0 1440 344" role="img" aria-labelledby="title desc">
-  <title id="title">Vice Air Radio</title>
+  <title id="title">Vice Air Radio R5.5</title>
   <desc id="desc">In-car audio and phone player. A sunset record spins above a palm-lined waterfront.</desc>
   <defs>
     <linearGradient id="sky" x1="0" x2="1" y1=".2" y2=".85">
@@ -94,7 +94,7 @@
         <path stroke="#55f6df" d="M89 96v12m13-22v32m13-42v52"/>
         <path stroke="#ff6a86" d="M128 86v32m13-22v12"/>
       </g>
-      <text x="169" y="111" font-size="24" letter-spacing="3.8" font-weight="700" fill="#d3e7ef">IN-CAR AUDIO <tspan fill="#ff7291"> / </tspan> PHONE PLAYER</text>
+      <text x="169" y="111" font-size="24" letter-spacing="3.8" font-weight="700" fill="#d3e7ef">R5.5 <tspan fill="#ff7291"> / </tspan> MUSIC &amp; DJ NINA</text>
       <g transform="translate(72 240) skewX(-9)" font-size="100" letter-spacing="-5" font-weight="900">
         <text fill="#f3fcff">Vice Air</text>
         <text x="420" fill="#54f4dc">Radio</text>

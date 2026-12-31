@@ -77,17 +77,27 @@
  <Grid Background="#121620"><Grid Margin="24,20,24,16">
  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
  <StackPanel Grid.Row="0">
-  <DockPanel><CheckBox x:Name="Enable" DockPanel.Dock="Right" Content="Enable local AI" Foreground="#F1F5FC" VerticalAlignment="Center" Margin="14,0,0,0"/><Border DockPanel.Dock="Right" CornerRadius="6" Padding="10,6" Background="#1A3937" VerticalAlignment="Center"><TextBlock Text="VICE AIR STUDIO" Foreground="#74E9CD" FontWeight="SemiBold" FontSize="12" /></Border>
+  <DockPanel>
+  <Button x:Name="Inbox" DockPanel.Dock="Right" Content="Inbox" ToolTip="Review the latest 24 after-play ideas. These stay separate from saved scripts." Padding="12,6" Background="#1A3937" Foreground="#74E9CD" Margin="16,0,0,0"/>
+  <CheckBox x:Name="AfterPlay" DockPanel.Dock="Right" Content="Draft after play" ToolTip="Leave Studio open. Nina counts fresh Vice Air cues locally and asks Ollama for up to three ideas after the game exits. Only a theme goes to the writer." ToolTipService.ShowOnDisabled="True" Foreground="#F1F5FC" VerticalAlignment="Center" Margin="16,0,0,0"/>
+  <CheckBox x:Name="Large" DockPanel.Dock="Right" Content="27B writer" ToolTip="Use local qwen3.8:27b for an alternate edit. Requires the larger model and more memory. Off uses qwen3.5:4b. Both unload after each batch." Foreground="#F1F5FC" VerticalAlignment="Center" Margin="16,0,0,0"/>
+  <CheckBox x:Name="Enable" DockPanel.Dock="Right" Content="Local AI" ToolTip="Turn on local writing. Use Set up AI writer to check Ollama. Recorded DJ breaks work with this off." Foreground="#F1F5FC" VerticalAlignment="Center" Margin="14,0,0,0"/>
   <TextBlock FontSize="27" FontWeight="SemiBold"><Run Text="Nina’s "/><Run Text="desk" Foreground="#74E9CD"/></TextBlock></DockPanel>
-  <TextBlock Text="Write a short radio break. Only lines you keep go into your saved scripts." Margin="0,4,0,17" Foreground="#AEBBCD" TextWrapping="Wrap"/>
+  <DockPanel Margin="0,3,0,13">
+   <Button x:Name="SetupWriter" Content="Set up AI writer" DockPanel.Dock="Right" Padding="11,5" Margin="10,0,0,0" Background="#1A3937" Foreground="#74E9CD" ToolTip="Check your Ollama library, choose a writer or download one."/>
+   <TextBlock Text="Write a break or listen to a draft. The 96 recorded lines work with Local AI off." Foreground="#AEBBCD" VerticalAlignment="Center" TextWrapping="Wrap"/>
+  </DockPanel>
  </StackPanel>
  <DockPanel Grid.Row="1" Margin="0,0,0,12">
    <Button x:Name="Write" DockPanel.Dock="Right" Content="Write drafts" Background="#74E9CD" Foreground="#0C302B" Padding="18,9" Margin="9,0,0,0"/>
    <Button x:Name="Facts" Content="Track facts" ToolTip="Look up an artist and title on MusicBrainz" DockPanel.Dock="Right" Padding="12,9" Margin="9,0,0,0"/>
    <Button x:Name="Mix" Content="Make a playlist" ToolTip="Make a private listening list from up to eight hearts. Your in-game mixes stay as they are." DockPanel.Dock="Right" Padding="12,9" Margin="9,0,0,0"/>
    <Button x:Name="Saved" Content="Saved scripts" DockPanel.Dock="Right" Padding="15,9" Margin="9,0,0,0"/>
+   <Button x:Name="Ideas" DockPanel.Dock="Right" Content="Ideas" ToolTip="Four written lines for this theme. No AI required." Margin="9,0,0,0"/>
    <ComboBox x:Name="Topic" SelectedIndex="0" Padding="9,7" VerticalContentAlignment="Center">
+    <ComboBoxItem Content="After a rewind" Tag="rewind"/>
     <ComboBoxItem Content="Around Vice City" Tag="general"/><ComboBoxItem Content="After the news" Tag="news"/>
+    <ComboBoxItem Content="Saved favourites" Tag="heart"/><ComboBoxItem Content="Skipping a song" Tag="skip"/>
     <ComboBoxItem Content="Night shift" Tag="night"/><ComboBoxItem Content="Fog or rain" Tag="weather"/>
     <ComboBoxItem Content="Moving fast" Tag="speed"/><ComboBoxItem Content="Engine trouble" Tag="engine"/><ComboBoxItem Content="Three or more stars" Tag="stars"/>
    </ComboBox>
@@ -95,14 +105,14 @@
  <Border Grid.Row="2" CornerRadius="8" Background="#1D2534" Padding="10,8">
  <DockPanel>
   <TextBlock x:Name="Label" Text="WRITING SAMPLES" Foreground="#FCAB92" FontWeight="SemiBold" FontSize="12" DockPanel.Dock="Top" Margin="6,3,0,9"/>
-  <ListBox x:Name="Lines" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
+  <ListBox x:Name="Lines" ScrollViewer.CanContentScroll="False" AutomationProperties.Name="Scripts and drafts" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="15" Padding="2,3"/></DataTemplate></ListBox.ItemTemplate>
   </ListBox>
  </DockPanel>
  </Border>
  <StackPanel Grid.Row="3">
  <DockPanel Margin="0,16,0,8"><TextBlock Text="Edit your line" FontSize="17" FontWeight="SemiBold"/><TextBlock x:Name="Words" Foreground="#AEBBCD" HorizontalAlignment="Right" VerticalAlignment="Center"/></DockPanel>
- <TextBox x:Name="Edit" Background="#181E2B" Padding="12,9" BorderThickness="1" BorderBrush="#41516B" Foreground="White" CaretBrush="White" TextWrapping="Wrap" MaxLength="185" FontSize="16" MinHeight="78" AcceptsReturn="False"/>
+ <TextBox x:Name="Edit" Background="#181E2B" Padding="12,9" BorderThickness="1" BorderBrush="#41516B" Foreground="White" CaretBrush="White" TextWrapping="Wrap" MaxLength="185" FontSize="16" MinHeight="78" MaxHeight="107" VerticalScrollBarVisibility="Auto" AcceptsReturn="False"/>
  </StackPanel>
  <DockPanel Grid.Row="4" Margin="0,13,0,12">
   <Button x:Name="Keep" DockPanel.Dock="Right" Content="Keep script" Background="#74E9CD" Foreground="#0C302B" Padding="16,9"/>
@@ -115,7 +125,7 @@
  <Border Grid.Row="5" BorderBrush="#303B50" BorderThickness="0,1,0,0" Padding="0,10,0,0">
  <StackPanel>
   <TextBlock x:Name="Info" Foreground="#F1F5FC" TextWrapping="Wrap" Text="Pick a sample or write your own. Drafts stay out of your game."/>
-  <TextBlock Text="Optional AI uses local Ollama for writing. For GPU speech, configure Qwen VoiceDesign. See Studio README." TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0" Foreground="#AEBBCD"/>
+  <TextBlock x:Name="Hint" Text="Draft after play uses one theme from new radio cues. Ideas stay in your local inbox until you review them." TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0" Foreground="#AEBBCD"/>
  </StackPanel>
  </Border>
  </Grid>

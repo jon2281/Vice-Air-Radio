@@ -56,7 +56,9 @@ $flags=@(
  '/r:System.Web.Extensions.dll',"/r:$fx\System.Xaml.dll","/r:$($speech.FullName)",
  "/r:$fx\WPF\WindowsBase.dll","/r:$fx\WPF\PresentationCore.dll","/r:$fx\WPF\PresentationFramework.dll",
  "/resource:$PSScriptRoot\NinaDesk.xaml,NinaDesk.xaml","/resource:$PSScriptRoot\Studio.xaml,Studio.xaml","/win32manifest:$PSScriptRoot\app.manifest","/win32icon:$test\studio.ico",
- "$PSScriptRoot\Session.cs","$PSScriptRoot\ScriptReader.cs","$PSScriptRoot\NinaDesk.cs","$PSScriptRoot\Picks.cs","$PSScriptRoot\Facts.cs","$PSScriptRoot\Studio.cs"
+ "$PSScriptRoot\Session.cs","$PSScriptRoot\ScriptReader.cs","$PSScriptRoot\NinaDesk.cs","$PSScriptRoot\Picks.cs","$PSScriptRoot\Facts.cs","$PSScriptRoot\Studio.cs",
+ "$PSScriptRoot\JokeWriter.cs","$PSScriptRoot\SessionIdeas.cs",
+ "/resource:$PSScriptRoot\WriterSetup.xaml,WriterSetup.xaml","$PSScriptRoot\WriterSetup.cs","$PSScriptRoot\WriterWindow.cs"
 )
 & $compiler /target:exe /main:Tests "/out:$test\StudioTests.exe" @flags "$PSScriptRoot\Tests.cs"
 if($LASTEXITCODE){throw 'Test compile failed'}
@@ -65,3 +67,4 @@ if($LASTEXITCODE){throw 'Offline tests failed'}
 & $compiler /target:winexe /main:Studio "/out:$bin\ViceAirStudio.exe" @flags
 if($LASTEXITCODE){throw 'Studio compile failed'}
 Get-FileHash -LiteralPath "$bin\ViceAirStudio.exe" -Algorithm SHA256 | Format-List
+
