@@ -27,4 +27,8 @@ One installer includes all 96 DJ Nina recordings, the phone player and the Windo
 
 ## Test setup
 
-The development drive used offline Story Mode with Vodka Continued 1.1.4 Legacy and VISE 1.2.1. We checked the VISE 1.2.2 update offline. A clean-PC test and an in-game 1.2.2 run are still open.
+We drove in offline Story Mode with Vodka Continued 1.1.4 Legacy and VISE 1.2.1. The release passed offline checks with VISE 1.2.2. A clean Windows install and more in-game checks are still open.
+
+**VISE 1.2.5** · The R5.5 download checks the exact loader file before adding pause menu entries. A separate build recognizes 1.2.5 and passed offline menu checks. We still need to try both menus in game. [Check your files](https://github.com/jon2281/GTA-6-Custom-Radio-Station/blob/vice-air/docs/pause-row.md).
+
+**Optional AI Desk** · We’re trying a lightweight helper to collect a theme while you play and write drafts after exit. We’ll check that it respects the writer switches, leaves manually opened apps alone and keeps new drafts out of rotation until reviewed. The R5.5 writer still needs Studio open.

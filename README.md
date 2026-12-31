@@ -12,6 +12,8 @@ Built on [Custom Radio by kunaiss and contributors](https://github.com/kunaiss/G
 
 ## Install or update
 
+**Start with the full radio ZIP above.** [Vice Air Check](https://github.com/jon2281/GTA-6-Custom-Radio-Station/blob/vice-air/docs/pause-row.md) is a separate, optional tool for checking the pause menu before a VISE update.
+
 Extract the whole ZIP, close the game and launcher, and open **Vice Air Setup.exe**. Choose the launcher folder with VISE and click **Install or update**. Your existing favorites and mixes stay in place.
 
 **All 96 DJ Nina recordings are included.** Keep Nina checked. Studio and Ollama are optional. For music rewind, add only [Vice Rewind 5.3](https://github.com/jon2281/Vice-Rewind/releases/tag/v5.3). Skip the older 5.2 radio add-on.
