@@ -47,9 +47,9 @@ You need a working Windows runner with [VISE](https://github.com/letilav0/VISE/r
 
 ![Vice Air Studio showing the script for The high note, Listen and Import WAV](docs/studio.png)
 
-**Optional for creators.** Preview recordings, compare WAVs and save a separate set. Local AI starts off. Normal playback needs no model download. For generated drafts, plan for extra memory, disk space and GPU use. We recommend closing the game before generating speech.
+**Just want the radio?** Leave **DJ Nina** checked in Setup. Her recordings play without Ollama. To write jokes, use a CPU or a supported GPU. Our optional Qwen voice tool requires NVIDIA CUDA.
 
-[Studio guide and hardware notes](Studio/README.md) · [Meet Nina’s desk](docs/dj-nina.md#ninas-desk)
+[What works on my PC?](Studio/README.md#hardware-recommendations) · [Studio setup](Studio/README.md) · [Meet Nina’s desk](docs/dj-nina.md#ninas-desk)
 
 ## Phone & controls
 

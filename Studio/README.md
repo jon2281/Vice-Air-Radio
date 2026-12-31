@@ -24,20 +24,31 @@ Use **1–9** to listen, **Ctrl + 1–9** to choose, **Alt + Left/Right** to swi
 
 ## Hardware recommendations
 
-| What you want | Recommended setup |
-| --- | --- |
-| Listen to Nina in the car | Leave Studio closed. No local AI, cloud key or model download is needed for recorded lines. |
-| Edit and compare takes | Use the built-in Windows voice and WAV import. Keep drafts on a writable drive. |
-| Draft scripts | Use the optional local Ollama model below when memory is available. |
-| Render new voices | Use a capable NVIDIA CUDA system and close demanding games first. Budget extra disk space, RAM and VRAM. |
+**Playing Nina’s recordings needs no AI hardware.** The game plays audio files. Leave Studio closed if you just want the radio.
+
+| What you want | What to use | Hardware |
+| --- | --- | --- |
+| Listen in the car | Keep **DJ Nina** checked in Setup | No extra GPU requirement |
+| Preview your own script | **Windows WAV** or an imported voice recording | An installed Windows voice or your WAV file |
+| Get ideas for new jokes | Ollama with [Qwen 4B](https://ollama.com/library/qwen3.5:4b) | CPU with enough RAM, or a compatible GPU for faster writing |
+| Generate a new spoken take | Optional Qwen3-TTS VoiceDesign helper | Our current helper requires an NVIDIA GPU with CUDA |
+
+**Does Ollama need NVIDIA?** It can run on the [CPU, GPU or both](https://docs.ollama.com/faq). On Windows it supports NVIDIA, selected AMD Radeon cards and additional compatible GPUs through Vulkan. Performance depends on memory and drivers. Check [Ollama’s GPU list](https://docs.ollama.com/gpu) for your card. CPU writing can take longer.
+
+Writing a joke produces text. The optional voice tool creates a new performance. Nina’s recorded voice is already in the pack.
+
+<details>
+<summary>What we measured on an RTX 5090</summary>
 
 For context, two development runs on an RTX 5090 with the game closed made 5.8–7.8 seconds of speech in about 20–22 seconds. Board memory use rose about 4.8 GiB. Those measurements used Qwen3-TTS **Base** for the recorded pack. The optional public helper uses **VoiceDesign**, so its requirements and timing can differ. The 5090 is our high-end test machine. A minimum specification is still open.
+
+</details>
 
 ## Optional local AI
 
 **Enable local AI** is off by default. Turn it on in Nina’s desk if you already have the tools below. You can use either feature independently. Studio never downloads a model. Turn the switch off to use Windows speech again.
 
-**Writing.** Run Ollama locally with the `qwen3.5:4b` model installed. Pick one of seven themes, then select **Write drafts**. Studio sends the theme and writing instructions to `127.0.0.1:11434` and requests that the model unload after the job. Review the suggestions before saving. Drafts, playback history and your saved songs stay out of the prompt.
+**Writing in R5.4.** Start [Ollama for Windows](https://ollama.com/download/windows) and run `ollama list` in PowerShell. If you already see `qwen3.5:4b`, use it as is. Otherwise, run `ollama pull qwen3.5:4b` once. Allow about 4 GB for the model in addition to [Ollama’s installation space](https://docs.ollama.com/windows). Pick one of seven themes, then select **Write drafts**. Studio sends the theme and writing instructions to `127.0.0.1:11434` and requests that the model unload after the job. Review the suggestions before saving. Drafts, playback history and your saved songs stay out of the prompt.
 
 **Voice generation for experienced users.** The optional Python helper generates a new English presenter take from a written direction. Expect a different performance and voice from the recorded Nina pack. It uses no reference recording. Start with a short script and close demanding games before rendering. A model can use several GB of disk space, system memory and GPU memory. We tested with an RTX 5090. Minimum GPU requirements remain unverified.
 

@@ -2,11 +2,18 @@
 
 [Install R5.4](../README.md) · [Phone guide](README.md) · [Report a problem](https://github.com/jon2281/Vice-Air-Radio/issues/new)
 
-## Now Playing on the phone
+## In testing for R5.5 Preview
 
-![Proposed music bubble with previous, pause and next above phone notifications](now-playing-concept.svg)
+**R5.4 is the current radio download.** These changes are in the test build.
 
-**Planned for a future update.** Open the phone with your controller or keyboard and see a compact music bubble above notifications. The design shows artwork, track, artist and source. Select the bubble to play or pause, skip, or open the full player. We want navigation to return to the phone without losing your place. The illustration uses sample metadata.
+| Feature | What passed | What we’re checking next |
+| --- | --- | --- |
+| Music in the car | Switching from Spotify started a queued song in YouTube Music. The first beats stayed even on both players during our skip test. | Start with the browser closed, respect manual pause and radio off, and check the return from a news break. |
+| Phone and wheel | The phone row under Reminders refreshed without reopening in a recent test. The left Now Playing card refreshed on both players. | The square station tile can keep the old cover until the wheel reopens. We’re testing repeated skips on both players. |
+| DJ Nina | We tested the dedicated British host and brought all 96 recordings together in one installer. | Check fresh installs and upgrades with players who have edited recordings. Check which reactions play with and without Rewind. |
+| Optional AI writer | Studio found existing 4B and 27B writers without another download. | Check setup on a clean Windows PC, interrupted downloads and more CPU and GPU combinations. |
+
+The recorded pack works with Studio closed. We’re testing a guided setup for people who want to write new jokes. The [hardware guide](../Studio/README.md#hardware-recommendations) explains which tools use the CPU or GPU. Automatic voice generation for the next drive is still experimental.
 
 ## Other work ahead
 

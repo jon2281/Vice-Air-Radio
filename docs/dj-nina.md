@@ -6,6 +6,12 @@ Nina is an original British presenter with a weakness for the high note. Her 28 
 
 > “Ooh, you saved this one! Can I do the high bit? Oh, he’s actually unplugged my microphone.”
 
+## Which ZIP do I need?
+
+- **R5.4 alone** gives you 28 Nina recordings. Keep the DJ Nina box checked when you install.
+- **Want all 96 today?** Add the 68 recordings in the [Vice Rewind 5.2 optional radio pack](https://github.com/jon2281/Vice-Rewind-Source#music-and-dj-nina) to R5.4. Rewind reactions need a successful music rewind.
+- **Next update** · We’re testing a single Vice Air installer with all 96. [See what we’re checking](ROADMAP.md).
+
 ## Hear her now
 
 - **In Studio** open **Studio → ViceAirStudio.exe** from the full extracted ZIP. Pick **The high note** and press **Listen**. The first four entries are the After dark set.
@@ -27,6 +33,6 @@ Nina is an original British presenter with a weakness for the high note. Her 28 
 
 Start with a short line and choose **Keep script**. **Windows WAV** reads it in your installed system voice. **Make a playlist** produces a local text list from songs you choose to share with Studio. **Track facts** looks up an artist and title on MusicBrainz when you ask.
 
-**Enable local AI** is optional. Ollama can suggest scripts. The separate Qwen3-TTS VoiceDesign helper renders an original voice from a description. The public pack includes Nina’s finished performances. Her private voice reference and the model weights stay out of the download.
+**Enable local AI** is optional. [Compare CPU and GPU options](../Studio/README.md#hardware-recommendations). Ollama can suggest scripts. The separate Qwen3-TTS VoiceDesign helper renders an original voice from a description. The public pack includes Nina’s finished performances. Her private voice reference and the model weights stay out of the download.
 
 [Recording credits](../src/Studio-CREDITS.txt) · [All 28 Nina lines and 28 updated readings](../src/Voice-inventory.csv)
