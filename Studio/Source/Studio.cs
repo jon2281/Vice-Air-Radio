@@ -16,7 +16,7 @@ using Microsoft.Win32;
 [assembly:AssemblyProduct("Vice Air Studio")]
 [assembly:AssemblyTitle("Vice Air Studio")]
 [assembly:AssemblyVersion("1.2.0.0")]
-[assembly:AssemblyFileVersion("1.2.0.0")]
+[assembly:AssemblyFileVersion("1.2.0.3")]
 
 internal interface IAudio { void Play(Wave wav); void Stop(); }
 internal sealed class LocalAudio:IAudio {
@@ -47,8 +47,16 @@ internal sealed class Studio {
     private readonly List<Row> rows=new List<Row>();
     private readonly Brush mint, muted, accent;
     private Row playing;
+    private readonly List<Clip> visible=new List<Clip>();
+    private readonly List<Clip> rewinds=new List<Clip>();
+    private readonly List<string> groups=new List<string>();
+    private readonly ComboBox group;
+    private List<Clip> sequence;
+    private bool comparing;
+    private string rewindLabel{get{return "▶   Play all "+rewinds.Count+" rewinds";}}
+    private int reel=-1;
     private string lastFolder;
-    private Clip Current{get{return session.Clips[list.SelectedIndex];}}
+    private Clip Current{get{return visible[list.SelectedIndex];}}
     private sealed class Row {
         internal Take Take;
         internal Border Panel;
@@ -75,7 +83,7 @@ internal sealed class Studio {
         else if(!session.HasGeneral)Status("You can save a news-only set. Include at least one general break for use in the game.");
         else Status("Your picks save automatically. Save set creates a separate folder and leaves the radio unchanged.");
     }
-    internal Studio(Session data,IAudio player,IScriptReader scriptReader){
+    internal Studio(Session data,IAudio player,IScriptReader scriptReader,SessionIdeas ideas=null){
         session=data;
         audio=player;
         reader=scriptReader;
@@ -84,20 +92,29 @@ internal sealed class Studio {
         View.Height=Math.Min(View.Height,SystemParameters.WorkArea.Height);
         mint=(Brush)View.Resources["Mint"];muted=(Brush)View.Resources["Muted"];accent=(Brush)View.Resources["Accent"];
         list=Get<ListBox>("Breaks");
-        foreach(var c in session.Clips){
-            var tile=new DockPanel();
-            var mark=new TextBlock{Foreground=mint,Width=20,FontWeight=FontWeights.Bold,TextAlignment=TextAlignment.Right};
-            marks.Add(mark);
-            DockPanel.SetDock(mark,Dock.Right);tile.Children.Add(mark);
-            tile.Children.Add(new TextBlock{Text=marks.Count.ToString("00"),Width=28,Foreground=muted,FontSize=13,VerticalAlignment=VerticalAlignment.Center});
-            tile.Children.Add(new TextBlock{Text=c.name,TextTrimming=TextTrimming.CharacterEllipsis});
-            var item=new ListBoxItem{Content=tile,ToolTip=c.name};
-            TextSearch.SetText(item,c.name);
-            list.Items.Add(item);
-        }
+        group=Get<ComboBox>("Group");
         list.SelectionChanged+=(s,e)=>{if(list.SelectedIndex>=0)Run(Render);};
-        list.SelectedIndex=0;
-        timer.Tick+=(s,e)=>{Stop();Ready();};
+        foreach(var c in session.Clips)if(Session.Category(c.id)=="Rewinds")rewinds.Add(c);
+        if(session.HasEncore){
+            foreach(var f in new[]{"All breaks","Encore","Bonus","Original","Rewinds","Studio breaks","Driving & night","Saved songs","After the news"}){
+                int count=session.Clips.FindAll(c=>Matches(c,f)).Count;
+                if(count==0)continue;
+                groups.Add(f);
+                group.Items.Add(f+"   ·   "+count);
+            }
+            group.Visibility=Visibility.Visible;
+            Get<StackPanel>("Versions").Visibility=Visibility.Visible;
+            group.SelectedIndex=0;
+            group.SelectionChanged+=(s,e)=>{if(group.SelectedIndex>=0)Run(()=>Browse(groups[group.SelectedIndex]));};
+            Click("Compare",()=>Begin(true));
+        }
+        Browse("All breaks");
+        if(rewinds.Count>0){
+            Get<Button>("Rewinds").Visibility=Visibility.Visible;
+            Get<Button>("Rewinds").Content=rewindLabel;
+        }
+        Click("Rewinds",()=>Begin(false));
+        timer.Tick+=(s,e)=>Run(AdvancePlayback);
         Click("Next",()=>Move(1));
         Click("Prev",()=>Move(-1));
         Click("Stop",()=>{Stop();Ready();});
@@ -107,7 +124,13 @@ internal sealed class Studio {
             var picker=new OpenFileDialog{Title="Import a mono 48 kHz PCM16 take",Filter="WAV audio (*.wav)|*.wav",CheckFileExists=true,Multiselect=false,RestoreDirectory=true};
             if(picker.ShowDialog(View)==true)Import(picker.FileName);else Ready();
         });
-        Click("Desk",()=>{Stop();var desk=new NinaDesk(AppDomain.CurrentDomain.BaseDirectory);desk.View.Owner=View;desk.View.ShowDialog();Ready();});
+        Click("Desk",()=>{Stop();var desk=new NinaDesk(AppDomain.CurrentDomain.BaseDirectory,rewinds.ConvertAll(c=>c.text),ideas);desk.View.Owner=View;desk.View.ShowDialog();Ready();});
+        if(ideas!=null){
+            ideas.Changed+=()=>{if(!View.IsVisible||playing!=null||reading)return;Status(ideas.Note);};
+            View.Loaded+=(s,e)=>ideas.Start();
+            View.Closing+=(s,e)=>{if(ideas.Writing){e.Cancel=true;Status("Let Nina finish writing the after-play shortlist before closing.");}};
+            View.Closed+=(s,e)=>ideas.Dispose();
+        }
         Click("Export",()=>{
             Stop();
             lastFolder=session.Export();
@@ -127,6 +150,38 @@ internal sealed class Studio {
         rows[rows.Count-1].Listen.Focus();
         Status(take.name+(session.Selected(Current)==take?" is the default take for this break.":" added. Choose it to include it in the set.")
             +(session.HasGeneral?"":" Include a general break for game use."));
+    }
+    private static bool Matches(Clip c,string kind){
+        return kind=="All breaks"||Session.Bank(c.id)==kind||Session.Category(c.id)==kind;
+    }
+    private void Browse(string filter){
+        Stop();
+        var before=list.SelectedIndex>=0?Current:null;
+        list.Items.Clear();visible.Clear();marks.Clear();
+        foreach(var c in session.Clips){
+            if(!Matches(c,filter))continue;
+            visible.Add(c);
+            var tile=new DockPanel();
+            var mark=new TextBlock{Foreground=mint,Width=20,FontWeight=FontWeights.Bold,TextAlignment=TextAlignment.Right};
+            marks.Add(mark);
+            DockPanel.SetDock(mark,Dock.Right);tile.Children.Add(mark);
+            tile.Children.Add(new TextBlock{Text=session.HasEncore?Session.Bank(c.id).Substring(0,1):marks.Count.ToString("00"),Width=session.HasEncore?21:28,Foreground=session.HasEncore&&Session.Bank(c.id)=="Encore"?mint:session.HasEncore&&Session.Bank(c.id)=="Bonus"?accent:muted,FontSize=13,VerticalAlignment=VerticalAlignment.Center});
+            tile.Children.Add(new TextBlock{Text=c.name,TextTrimming=TextTrimming.CharacterEllipsis});
+            var item=new ListBoxItem{Content=tile,ToolTip=session.HasEncore?Session.Bank(c.id)+" · "+c.name:c.name};
+            TextSearch.SetText(item,c.name);
+            list.Items.Add(item);
+        }
+        list.SelectedIndex=Math.Max(0,visible.IndexOf(before));
+        list.ScrollIntoView(list.SelectedItem);
+    }
+    private List<Clip> Versions(){
+        var cue=Session.Cue(Current.id);
+        var result=new List<Clip>();
+        foreach(var prefix in new[]{"","encore-","bonus-"}){
+            var c=session.Clips.Find(item=>item.id==prefix+cue);
+            if(c!=null)result.Add(c);
+        }
+        return result;
     }
     private void Move(int delta){
         int index=list.SelectedIndex+delta;
@@ -155,7 +210,12 @@ internal sealed class Studio {
         int i=list.SelectedIndex;
         Get<Button>("Prev").IsEnabled=i!=0;
         Get<Button>("Next").IsEnabled=i!=list.Items.Count-1;
-        Get<TextBlock>("Position").Text="BREAK "+(i+1).ToString("00")+" / "+session.Clips.Count+"     ·     "+c.id;
+        Get<TextBlock>("Position").Text=(session.HasEncore?Session.Bank(c.id).ToUpperInvariant():"BREAK")+" "+(i+1).ToString("00")+" / "+visible.Count+"     ·     "+Session.Cue(c.id);
+        if(session.HasEncore){
+            var versions=Versions();
+            Get<TextBlock>("Partner").Text=String.Join("   →   ",versions.ConvertAll(item=>Session.Bank(item.id)).ToArray());
+            Get<Button>("Compare").ToolTip=String.Join("  •  ",versions.ConvertAll(item=>Session.Bank(item.id)+" · "+item.name).ToArray());
+        }
         Get<TextBlock>("Title").Text=c.name;
         Get<TextBlock>("Script").Text=c.text;
         var body=Get<StackPanel>("Takes");
@@ -196,9 +256,9 @@ internal sealed class Studio {
         Get<TextBlock>("Script").Text=shown!=null&&!string.IsNullOrWhiteSpace(shown.text)?shown.text:current.text;
         bool custom=session.HasPick(current);
         for(int i=0;i<marks.Count;i++){
-            var c=session.Clips[i];
+            var c=visible[i];
             marks[i].Text=session.HasPick(c)?"✓":c.takes.Count==0?"":"●";
-            AutomationProperties.SetName((ListBoxItem)list.Items[i],(i+1)+". "+c.name+
+            AutomationProperties.SetName((ListBoxItem)list.Items[i],(i+1)+". "+(session.HasEncore?Session.Bank(c.id)+" ":"")+c.name+
                 (session.HasPick(c)?", chosen":c.takes.Count==0?", script only":", default take"));
         }
         int count=session.RecordedCount;
@@ -249,6 +309,33 @@ internal sealed class Studio {
             else Status("Windows speech is unavailable. You can still read the script and import WAV recordings.",true);
         });
     }
+    private void Begin(bool pair){
+        if(reel>=0 && comparing==pair){Stop();Ready();return;}
+        var playlist=pair?Versions():rewinds;
+        if(session.HasEncore&&playlist.Exists(item=>!visible.Contains(item)))
+            group.SelectedIndex=groups.IndexOf(pair?Session.Category(Current.id):"Rewinds");
+        PlaySequence(playlist,0,pair);
+    }
+    private void PlaySequence(List<Clip> queue,int index,bool pair){
+        Stop();
+        int entry=visible.IndexOf(queue[index]);
+        if(entry<0)throw new InvalidDataException("Choose another recording.");
+        list.SelectedIndex=entry;
+        list.ScrollIntoView(list.SelectedItem);
+        var row=rows.Find(r=>r.Take==session.Selected(Current));
+        if(row==null||!row.Listen.IsEnabled)throw new InvalidDataException(Current.name+" needs a playable take.");
+        Listen(row);
+        sequence=queue;
+        reel=index;
+        comparing=pair;
+        timer.Interval+=TimeSpan.FromMilliseconds(350);
+        Get<Button>(pair?"Compare":"Rewinds").Content=pair?"■   Stop comparison":"■   Stop rewinds";
+        Status((pair?"Version ":"Rewind ")+(index+1)+" of "+queue.Count+"   ·   "+Session.Bank(Current.id)+"   ·   "+Current.name+"   ·   Esc to stop");
+    }
+    internal void AdvancePlayback(){
+        if(reel>=0&&reel+1<sequence.Count)PlaySequence(sequence,reel+1,comparing);
+        else{Stop();Ready();}
+    }
     private void Listen(Row row){
         bool toggle=playing==row;
         Stop();
@@ -263,6 +350,11 @@ internal sealed class Studio {
     }
     private void Stop(){
         timer.Stop();
+        if(reel>=0){
+            reel=-1;sequence=null;
+            Get<Button>("Rewinds").Content=rewindLabel;
+            Get<Button>("Compare").Content="▶   Compare versions";
+        }
         if(reading){++job;reading=false;reader.Stop();Refresh();}
         if(playing!=null){playing=null;audio.Stop();Refresh();}
     }
@@ -274,7 +366,19 @@ internal sealed class Studio {
             using(var mutex=new System.Threading.Mutex(true,@"Local\ViceAirStudio-"+root.ToUpperInvariant().GetHashCode().ToString("X"),out first)){
                 if(!first)throw new InvalidOperationException("Vice Air Studio is already open for this folder.");
                 var app=new Application();
-                var ui=new Studio(new Session(root),new LocalAudio(),new ScriptReader());
+                var data=new Session(root);
+                var ui=new Studio(data,new LocalAudio(),new ScriptReader(),new SessionIdeas(root,data.Clips.ConvertAll(c=>c.text)));
+                try{
+                    WriterSetup.Link(root,Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+                }catch{ui.Status("For the in-game link, keep Studio in the full extracted folder on a writable local drive.",true);}
+                if(Array.IndexOf(Environment.GetCommandLineArgs(),"--desk")>=0){
+                    EventHandler open=null;
+                    open=(s,e)=>{
+                        ui.View.ContentRendered-=open;
+                        ui.Get<Button>("Desk").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    };
+                    ui.View.ContentRendered+=open;
+                }
                 app.Run(ui.View);
             }
         }catch(Exception e){MessageBox.Show(e.Message,"Vice Air Studio",MessageBoxButton.OK,MessageBoxImage.Warning);}

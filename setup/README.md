@@ -1,6 +1,6 @@
-# Vice Air Setup · R5.4 for Windows x64
+# Vice Air Setup · R5.5 Preview for Windows x64
 
-Use the same [release ZIP](../README.md) for a fresh install or an upgrade. You need a runner with VISE enabled and `vodka-continued.exe`, `vodka.exe` or `victory.exe` in its folder.
+Use this R5.5 Preview ZIP for a fresh install or an upgrade. You need a runner with VISE enabled and `vodka-continued.exe`, `vodka.exe` or `victory.exe` in its folder.
 
 1. Close the game. Extract the whole ZIP to a folder outside your runner.
 2. Open **Vice Air Setup.exe**. Keep the extracted `payload` folder beside it.
@@ -10,12 +10,12 @@ Use the same [release ZIP](../README.md) for a fresh install or an upgrade. You 
 
 ## Choosing DJ Nina
 
-The checkbox starts selected each time you open Setup. Her 28 recordings play from disk. You can leave the optional creation tools closed. Setup downloads no models and never starts a generator.
+The checkbox starts selected each time you open Setup. Her 96 recordings play from disk. You can leave the optional creation tools closed. Setup downloads no models and never starts a generator.
 
 | Your choice | What happens |
 | --- | --- |
-| Leave the box checked | Setup adds the guest recordings. You can re-enable Nina this way later. |
-| Clear the box | Setup skips the recordings and moves any matching R5.4 guest clips already installed to a dated backup. |
+| Leave the box checked | Setup adds all 96 recordings. You can re-enable Nina this way later. |
+| Clear the box | Setup skips the recordings and moves any matching R5.4 or R5.5 Preview clips already installed to a dated backup. |
 
 If a different recording occupies a Nina slot, Setup stops before changing files. Clear the box to keep your custom take, or move it somewhere safe before trying again. Extra recordings and edited clips stay in place.
 
@@ -35,11 +35,11 @@ To roll back manually, close the game and open the dated backup. Review `added.t
 
 Back up the radio plugin, its data folder and the phone tile. Copy the contents of `payload\plugins` and `payload\scripts` into the corresponding active VISE folders. On an upgrade, keep your existing radio configuration and library files. For a manual installation, check the release ZIP against its published checksum before copying anything.
 
-The guest pack lives under `plugins\gta6-custom-radio\dj-r4` in the `FennecLocal`, `NinaEvents` and `NinaFavorites` folders. Skip these three folders if you only want the base radio. Keep any custom recordings safe before a manual update.
+The guest pack lives under `plugins\gta6-custom-radio\dj-r4` in the `FennecLocal`, `NinaEvents`, `NinaFavorites`, `NinaRewind`, `NinaBonus` and `NinaEncore` folders. Skip these six folders if you only want the base radio. Keep any custom recordings safe before a manual update.
 
 ## Build and test
 
-Use Windows x64 and .NET Framework 4.8. In PowerShell from the repository root, set `$folder` to the extracted release folder that contains `payload`, then run the following command. It replaces the setup executable in that folder.
+Use Windows x64 and .NET Framework 4.8. In PowerShell from the root of a working copy of this branch, set `$folder` to the extracted release folder that contains `payload`, then run the following command. It replaces the setup executable in that folder.
 
 ```powershell
 .\setup\Build.ps1 -PackageRoot $folder -Test
@@ -50,3 +50,9 @@ The build checks a fixed SHA-256 digest of the sorted relative names and per-fil
 Tests use temporary runner files and need the game closed. They exercise fresh installation with and without Nina, repeated installs, guest conflicts, upgrades, damaged packages and interrupted writes. The tests never execute the game or plugin. Add `-PreviewPath "$folder\Setup.png"` to render the installer with an example folder.
 
 The installer source uses the repository's GPL-3.0-or-later license.
+
+## Checking upgrades
+
+For the R5.4 upgrade test, use the extracted earlier release as the source for a disposable fixture. Pass the path to its payload folder with the PreviousPayload option. The setup copies do not contain game files. Existing clips are recognized only by a matching relative filename and file hash.
+
+Pass PreviousBridge with PreviousPayload to test the optional 5.2 audio bridge too. Use the NinaRewind, NinaEncore and NinaBonus folders under plugins/gta6-custom-radio/dj-r4 in the 5.2 add-on along with both plug-ins under plugins. The test only changes a temporary copy.

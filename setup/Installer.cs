@@ -1,4 +1,4 @@
-// Vice Air Radio R5.4 · GPL-3.0-or-later
+// Vice Air Radio R5.5 Preview · GPL-3.0-or-later
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -12,7 +12,29 @@ internal static class Installer
 {
     const string Radio = @"plugins\gta6-custom-radio.asi";
     const string Bank = @"plugins\gta6-custom-radio\dj-r4\";
-    static readonly string[] GuestBanks = { @"FennecLocal\", @"NinaEvents\", @"NinaFavorites\" };
+    static readonly string[] GuestBanks = { @"FennecLocal\", @"NinaEvents\", @"NinaFavorites\", @"NinaRewind\", @"NinaBonus\", @"NinaEncore\" };
+    // A byte-for-byte original is ours only in its own slot. A recording
+    // copied from elsewhere, renamed or edited by the player is protected.
+    static readonly Dictionary<string,string> PreviousGuest =
+        new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
+            { @"plugins\gta6-custom-radio\dj-r4\FennecLocal\news-042.pcm", "029EE6C81CB80419BDAA35FC8B6552C9CEBEEF01861C59CD725A3EAE23DC7C70" },
+            { @"plugins\gta6-custom-radio\dj-r4\FennecLocal\news-044.pcm", "3A840323CC2263E3BEB797C56B4015FE1AE096886988A068D9F851CB722F43EF" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaEvents\general-027.pcm", "DC1403FA76B2F3AEF0340EC55CCB3E98435DCB4FE4D96F057E5002789CB63AFE" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaFavorites\general-001.pcm", "15C55466DD77F87CD52DBBE0A78BEB21DEE6ACBFB871B40B4009D403E224CFE2" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaBonus\general-106.pcm", "4D9EAB537BD6C27F572F96321F7BD84E900736BDB6E5118A12E9862384A356B2" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaBonus\general-108.pcm", "C56F95CF178317B0935CA7428F793541A4150BEB662B6A9490E08C47263EDB59" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaBonus\general-111.pcm", "DAB770DCB13EAADF6EABAB0556FB833DACE220E9C58FAC7BBD0E267B84E21F74" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaBonus\heart-004.pcm", "E29F522F7467DCD8270401B428E3A72F73880366D7F5405B46BB3D67EBCCA7BE" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaBonus\rewind-001.pcm", "D37B2C299D1E069A5CC545E1FD0D349B84F5870BB6B441A77FCB4391E4C7B9EF" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaEncore\event-001.pcm", "CD43B7AD67D003B91EEEF3B630CF58FC868DDD29E28010F66959A5A9B55798D3" },
+            { @"plugins\gta6-custom-radio\dj-r4\NinaEncore\general-107.pcm", "9AC0E1065D0D2EF65313CD5C5C1B3F4090D69F3644DDF5A182C76148954A2EC9" },
+        };
+    static bool KnownGuest(string name, string existing, string current)
+    {
+        string previous;
+        return existing != null && (existing == current ||
+            (PreviousGuest.TryGetValue(name, out previous) && previous == existing));
+    }
     static readonly string[] Runners = { "vodka-continued", "vodka", "victory" };
     static readonly StringComparison IgnoreCase = StringComparison.OrdinalIgnoreCase;
 
@@ -131,11 +153,11 @@ internal static class Installer
                     if (!installGuest) {
                         // Only park our own recordings. A user edit or custom take
                         // in this slot always stays in place, even on opt-out.
-                        if (before == row[1])
+                        if (KnownGuest(name, before, row[1]))
                             yield return new Change { Name = name, Destination = to, Before = before };
                         continue;
                     }
-                    Require(before == null || before == row[1],
+                    Require(before == null || KnownGuest(name, before, row[1]),
                         "A different recording is already in this slot. Keep it by clearing the DJ Nina box, " +
                         "or back up and move the file first.\n" + to);
                 }
