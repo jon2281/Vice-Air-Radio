@@ -2,9 +2,9 @@
 
 [Install R5.4](../README.md) · [Phone guide](README.md) · [Report a problem](https://github.com/jon2281/Vice-Air-Radio/issues/new)
 
-## In testing for R5.5 Preview
+## R5.5 Preview
 
-**R5.4 is the current radio download.** These changes are in the test build.
+[R5.5 Preview is available for testing](https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.5-preview). [See the picture guide and current limits](https://github.com/jon2281/GTA-6-Custom-Radio-Station/blob/vice-air/NEXT.md). R5.4 remains available.
 
 | Feature | What passed | What we’re checking next |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | DJ Nina | We tested the dedicated British host and brought all 96 recordings together in one installer. | Check fresh installs and upgrades with players who have edited recordings. Check which reactions play with and without Rewind. |
 | Optional AI writer | Studio found existing 4B and 27B writers without another download. | Check setup on a clean Windows PC, interrupted downloads and more CPU and GPU combinations. |
 
-The recorded pack works with Studio closed. We’re testing a guided setup for people who want to write new jokes. The [hardware guide](../Studio/README.md#hardware-recommendations) explains which tools use the CPU or GPU. Automatic voice generation for the next drive is still experimental.
+The recorded pack works with Studio closed. The [preview Studio guide](https://github.com/jon2281/GTA-6-Custom-Radio-Station/blob/preview/vice-air-r5.5/Studio/README.md) walks through optional local writing. The [hardware guide](../Studio/README.md#hardware-recommendations) explains which tools use the CPU or GPU. Automatic voice generation for the next drive is still experimental.
 
 ## Other work ahead
 

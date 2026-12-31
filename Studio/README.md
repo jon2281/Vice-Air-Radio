@@ -1,5 +1,7 @@
 # Vice Air Studio · Optional tools for R5.4
 
+**Using R5.5 Preview?** Open the [updated guide for all 96 recordings and optional Ollama setup](https://github.com/jon2281/GTA-6-Custom-Radio-Station/blob/preview/vice-air-r5.5/Studio/README.md). The instructions below cover R5.4.
+
 **Just want the radio?** You can leave Studio closed. The radio plays finished recordings from disk. It uses no language model or speech generator while you drive.
 
 ![Vice Air Studio with the guest takes loaded](../docs/studio.png)

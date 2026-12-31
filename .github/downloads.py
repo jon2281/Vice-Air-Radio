@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 repo = os.environ["GITHUB_REPOSITORY"]
@@ -50,3 +51,12 @@ badge("windows.svg", release("latest"), prefix + r"[0-9.]+-Windows-x64\.zip", "#
 if radio:
     badge("news.svg", release("tags/r5-preview1"), r"Vice-Air-News-R5\.zip", "#5cead4")
     badge("fennec.svg", release("tags/r5.2-preview1"), r"Vice-Air-Fennec-Original\.zip", "#ff94b6")
+
+if radio:
+    # Keep the earlier Windows ZIP total separate from this optional prerelease.
+    try:
+        badge("preview.svg", release("tags/r5.5-preview"), r"Vice-Air-Radio-5\.5-Preview-Windows-x64\.zip", "#5cead4")
+    except HTTPError as exc:
+        if exc.code != 404:
+            raise
+        print("Preview release is unavailable. Keeping the Windows ZIP totals.")
