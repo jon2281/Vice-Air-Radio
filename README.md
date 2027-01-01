@@ -6,7 +6,7 @@
   <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5/Vice-Air-Radio-5.5-Windows-x64.zip"><strong>Download Vice Air Radio R5.5 for Windows x64</strong></a>
   &nbsp; <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.5"><img alt="Downloads of the R5.5 Windows ZIP" src="https://raw.githubusercontent.com/jon2281/Vice-Air-Radio/download-counts/windows.svg" align="absmiddle"></a>
 </p>
-<p align="center"><a href="https://github.com/jon2281/GTA-6-Custom-Radio-Station">Guide and source</a> · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.5">Release notes</a> · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5/Vice-Air-Radio-5.5-SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/jon2281/Vice-Air-Radio/releases">Earlier versions</a></p>
+<p align="center"><a href="https://github.com/jon2281/GTA-6-Custom-Radio-Station">Guide and source</a> · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.5">Release notes</a> · <a href="https://gta6-mods.fr/en/vice-air-radio/">GTA6-Mods.fr</a> · <a href="https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5/Vice-Air-Radio-5.5-SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/jon2281/Vice-Air-Radio/releases">Earlier versions</a></p>
 
 Built on [Custom Radio by kunaiss and contributors](https://github.com/kunaiss/GTA-6-Custom-Radio-Station/tree/v2.0.0) and [GTA6-FM by mastersword64](https://github.com/mastersword64/GTA6-FM). [Credits and licenses](CREDITS.md) · [GPL-3.0-or-later](LICENSE)
 
