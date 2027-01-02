@@ -30,9 +30,13 @@ Built on [Custom Radio by kunaiss and contributors](https://github.com/kunaiss/G
 
 **Pause → Report an issue** opens the included Windows reporter. If your pause menu is missing, run `plugins\ViceReport.exe` from the launcher folder.
 
-Choose your mod, describe what happened and review the report. You can include up to 60 seconds of mod events and choose an existing screenshot. **Copy ZIP** lets you paste the file into a chat without a GitHub account. You decide when to send it. [See the form and privacy details](docs/reporting.md).
+1. Describe the problem. Include your launcher, mod version and what you expected. You can add the last 60 seconds of mod events and one screenshot.
+2. Select **Review report**. Check for private info, then choose **Copy ZIP**.
+3. Open a Discord DM with **jfox64**, paste with **Ctrl+V** and press **Send**. If needed, send a friend request first.
 
-![Open the form, review and copy the ZIP](docs/report-steps.svg)
+**No GitHub account needed.** Copying the ZIP keeps it on your PC until you send it. [Picture guide and privacy details](docs/reporting.md).
+
+![Review report, Copy ZIP and where to send the file on Discord](docs/report-discord.png)
 
 **Known limits** · A station tile may keep the previous cover until you reopen the wheel. YouTube Music may need one Play press after signing in. The news-to-music transition still needs a full uninterrupted test.
 
