@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="266" viewBox="0 0 1080 266" role="img" aria-labelledby="t d">
+<title id="t">Vice Air Radio · first drive</title><desc id="d">Select your Tequila or Vodka launcher in Setup. Leave DJ Nina selected. Choose a player in the pause menu and tune to Custom.</desc>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f5f7ff">
+
+<defs><linearGradient id="back" x2="1" y2=".1"><stop stop-color="#102439"/><stop offset="1" stop-color="#1b1e38"/></linearGradient></defs>
+<rect width="1080" height="266" rx="24" fill="url(#back)"/>
+<g font-weight="700" font-size="18" letter-spacing="2" fill="#80eedb"><text x="32" y="40">01   /   SETUP</text><text x="390" y="40">02   /   VOICE</text><text x="750" y="40">03   /   IN THE CAR</text></g>
+<path d="M356 29v209M714 29v209" stroke="#384660" stroke-width="2"/>
+<rect x="32" y="78" width="283" height="53" rx="11" fill="#223956" stroke="#4e6d8c"/>
+<path d="M53 93h16l6 6h21v21H53z" fill="#ffe086"/><path d="M53 102h45l-4 18H53z" fill="#ffb977"/>
+<text x="115" y="112" font-size="22" font-weight="600">Browse…</text>
+<rect x="392" y="79" width="278" height="51" rx="10" fill="#213653"/><rect x="407" y="92" width="25" height="25" rx="6" fill="#6ce8d8"/><path d="m413 104 5 6 9-11" fill="none" stroke="#112336" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="447" y="112" font-size="22" font-weight="700">DJ Nina</text>
+<g fill="#82dfdd"><rect x="749" y="93" width="8" height="22"/><rect x="764" y="81" width="8" height="46"/><rect x="779" y="72" width="8" height="64"/><rect x="794" y="88" width="8" height="32"/><rect x="809" y="96" width="8" height="16"/></g>
+<rect x="834" y="78" width="194" height="52" rx="26" fill="#ffabb7"/><path d="m856 94 18 10-18 10Z" fill="#1b2437"/><text x="896" y="112" font-weight="700" font-size="23" fill="#152437">Custom</text>
+<g font-weight="700" font-size="25"><text x="32" y="179">Choose the launcher</text><text x="392" y="179">Keep Nina checked</text><text x="749" y="179">Choose a player</text></g>
+<g fill="#c9d9f0" font-size="20.5"><text x="32" y="211">Use the Tequila or Vodka</text><text x="32" y="239">folder that contains VISE.</text><text x="392" y="211">All 96 lines play locally.</text><text x="392" y="239">Select Install or update.</text><text x="749" y="211">Open Custom Radio Settings.</text><text x="749" y="239">Pick a source and tune in.</text></g>
+</g></svg>

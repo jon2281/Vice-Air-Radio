@@ -1,0 +1,16 @@
+VICE AIR CHECK    /    1.0.1    /    WINDOWS x64
+
+Open ViceAirCheck.exe and choose the launcher folder containing
+vise_core.dll and plugins. Check each installation separately.
+
+This read-only app compares the installed files to known public releases.
+It can check GitHub for a new VISE version. Folder paths stay on your PC.
+Use VISE Manager for updates. Check the menu again after any change.
+
+Vice Air R5.5.1 recognizes VISE 1.2.5 as well as 1.1.0, 1.2.0, 1.2.1 and
+1.2.2. The earlier R5.5 recognizes those four earlier versions only.
+A local build may show Other build. Try F7 if radio settings are missing.
+
+Guide     https://github.com/jon2281/GTA-6-Custom-Radio-Station/blob/vice-air/docs/pause-row.md
+Source    https://github.com/jon2281/GTA-6-Custom-Radio-Station/tree/r5.5.1/tools/ViceAirCheck
+License   GPL-3.0-or-later. Windows .NET Framework 4.8. Unsigned.

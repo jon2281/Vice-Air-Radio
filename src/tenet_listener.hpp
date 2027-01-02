@@ -1,4 +1,5 @@
 #pragma once
+#include <cstring>
 #include "tenet_reader.hpp"
 #include "tenet_media.hpp"
 #include "tenet_reactions.hpp"
@@ -86,7 +87,11 @@ public:
             if(!accepted){reactions_.cancel();return "Rewind: player unavailable";}
         }else if(d.action!=Action::quiet){
             reactions_.cancel();
-            log("tenet: #%u world back %u ms, skipped (%s), gate %s",msg.serial,msg.back,d.why,gate);
+            if(d.why && std::strcmp(d.why,"insufficient continuous history")==0)
+                log("tenet: #%u world back %u ms, skipped (insufficient continuous history), gate %s",msg.serial,msg.back,gate);
+            else if(d.why && std::strncmp(d.why,"source,",7)==0)
+                log("tenet: #%u world back %u ms, skipped (source, route or playback changed), gate %s",msg.serial,msg.back,gate);
+            else log("tenet: #%u world back %u ms, skipped (%s), gate %s",msg.serial,msg.back,d.why,gate);
             return "Rewind: music sync skipped";
         }else if(!reversing_){
             const auto outcome=reactions_.observe(now,reading,receipt);

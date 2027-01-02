@@ -5,6 +5,7 @@ param(
     [string]$PreviewPath,
     [string]$PreviousPayload,
     [string]$PreviousBridge,
+    [string]$Stable55,
     [string]$Earlier55
 )
 $ErrorActionPreference = 'Stop'
@@ -32,15 +33,16 @@ $sha = [Security.Cryptography.SHA256]::Create()
 try { $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
 finally { $sha.Dispose() }
 if ($InventoryOnly) {
-    Write-Output "R5.5 inventory SHA-256 $hash for $($lines.Count) files."
+    Write-Output "R5.5.1 inventory SHA-256 $hash for $($lines.Count) files."
     return
 }
 # Changing the distribution requires a review of the exact relative names and contents.
-$approved = 'D0448240B0818FDC72C2A8D85C47E5F0248E4B5A7E4502F999C9AE6C37D9B073'
+$approved = '67BF04B4D4309DB093933A0DBBD9C3BC0AAFE07B6B5E08590D84D6C54A148B4C'
 if ($hash -ne $approved) {
-    throw "Unexpected R5.5 payload. Digest $hash for $($lines.Count) files."
+    throw "Unexpected R5.5.1 payload. Digest $hash for $($lines.Count) files."
 }
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('ViceAirBuild-' + [guid]::NewGuid().ToString('N'))
+$priorFixture = $env:VICE_SETUP_TEST_R55
 $null = [IO.Directory]::CreateDirectory($scratch)
 try {
     [IO.File]::WriteAllBytes("$scratch\inventory.txt", $bytes)
@@ -49,7 +51,9 @@ try {
         "$PSScriptRoot\Installer.cs", "$PSScriptRoot\Window.cs")
     & $compiler /target:winexe "/win32manifest:$PSScriptRoot\app.manifest" "/out:$scratch\Vice Air Setup.exe" @options
     if ($LASTEXITCODE) { throw 'Setup build failed' }
-    if ($Test -or $PreviewPath -or $PreviousPayload) {
+    if ($Test -or $PreviewPath -or $PreviousPayload -or $Stable55) {
+        $env:VICE_SETUP_TEST_R55 = $null
+        if ($Stable55) { $env:VICE_SETUP_TEST_R55 = (Resolve-Path -LiteralPath $Stable55).ProviderPath }
         & $compiler /target:exe /main:TestSetup "/out:$scratch\Tests.exe" @options "$PSScriptRoot\Tests.cs"
         if ($LASTEXITCODE) { throw 'Test build failed' }
         if ($PreviousPayload) {
@@ -74,6 +78,7 @@ try {
     Copy-Item -LiteralPath "$scratch\Vice Air Setup.exe" -Destination "$root\Vice Air Setup.exe" -Force
     Write-Output "Verified $($lines.Count) files. Built $root\Vice Air Setup.exe"
 } finally {
+    $env:VICE_SETUP_TEST_R55 = $priorFixture
     # This directory was allocated above and contains only compiler and test output.
     $actual = Get-Item -LiteralPath $scratch
     if (($actual.Parent.FullName.TrimEnd('\') -eq [IO.Path]::GetTempPath().TrimEnd('\')) -and

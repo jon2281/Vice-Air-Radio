@@ -38,6 +38,8 @@
 #include "overlay.hpp"
 #include "menu_settings.hpp"
 #include "menu_pause_row.hpp"
+#include "support_menu.hpp"
+#include "host_quiet.hpp"
 #include <shellapi.h>
 #include <objbase.h>
 #include <shobjidl.h>
@@ -143,6 +145,7 @@ void logf(const char* fmt, ...)
     va_list ap;
     va_start(ap, fmt);
     std::vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_support::radioFormat(fmt);
     va_end(ap);
     std::lock_guard<std::mutex> lk(g_log_mx);
     if (g_log_file) {
@@ -4051,6 +4054,7 @@ void VISE_CALL on_tick(void*, double dt)
     static bool can_rewind=false;
     const bool available=g_rewind_scene.tick(GetTickCount64(),sceneHeld,logf);
     if(available!=can_rewind){g_tenet.reset();can_rewind=available;}
+    if(sceneHeld!=wasHeld)va_support::note(sceneHeld?va_support::Event::scene:va_support::Event::sceneOver);
     if(sceneHeld!=wasHeld)logf("vice-air: cutscene hold %s",sceneHeld?"on":"off");
     if(sceneHeld){
         vice_break.blocked=true;
@@ -5552,7 +5556,15 @@ void VISE_CALL on_tick(void*, double dt)
     const bool news_loop=extra_live && g_extras[g_cur_x].name=="Vice Air News";
     const bool on_car=!sceneHeld && !news_loop && in_vehicle && !fadingExit && air.volume()>0 &&
         (extra_live || (g_custom_live && (enhanced ? audible_route==fm::SpotifyRoute::native && !direct_output : g_game_sound)));
-    const bool talk_free=!sceneHeld && !dialogue.low() && !calls.connected;
+    static bool lastSupportAir=false;
+        if(on_car!=lastSupportAir){
+            lastSupportAir=on_car;
+            va_support::note(on_car?va_support::Event::carRadioOn:va_support::Event::carRadioOff);
+        }
+        const bool talk_free=!sceneHeld && !dialogue.low() && !calls.connected;
+        static va_quiet::Window hostQuiet;
+        const bool voiceReady=hostQuiet.ready(now,!talk_free || speech_requested || g_game_paused || !focused ||
+            phone_open || menu_open || native || g_menu.visible());
     vice_break.blocked=!talk_free || g_user_paused || (!focused && g_cfg.pause_unfocused);
     fm::game_feed_set_dj(enabled_now && on_car && g_break==BreakState::idle ? air_feed : -1);
     auto& host=fm::dj::host;
@@ -5631,10 +5643,10 @@ void VISE_CALL on_tick(void*, double dt)
                 }
             }
             const auto event=dj_schedule.tick(source,identity,dt,safe,slot==Slot::defer?0:g_cfg.dj_news_minutes,
-                                              g_cfg.dj_spacing_seconds,slot==Slot::tail);
+                                              g_cfg.dj_spacing_seconds,slot==Slot::tail,voiceReady);
             const bool nina=host.voice(g_cfg.dj_voice)==3;
             if(nina && event!=fm::dj::Break::none)dj_schedule.welcomed=true;
-            if(dj_schedule.welcome(nina,source,identity,dt,safe,g_cfg.dj_spacing_seconds)){
+            if(dj_schedule.welcome(nina,source,identity,dt,safe && voiceReady,g_cfg.dj_spacing_seconds)){
                 const int line=host.speak(false,3);
                 if(line)logf("vice-air: DJ Nina (British) first link %d",line);
             }
@@ -5717,7 +5729,7 @@ void VISE_CALL on_tick(void*, double dt)
     const auto rewind_hint=g_tenet.tick(air,air_feed,rewind_cabin,logf);
     if(rewind_hint && rewind_cabin && !g_menu.visible())note(rewind_hint);
     if(g_tenet.reversing() && host.busy())host.silence();
-    if(const int slot=g_tenet.take_line(enabled_now && rewind_cabin && talk_free && !vice_break.blocked &&
+    if(const int slot=g_tenet.take_line(enabled_now && rewind_cabin && voiceReady && talk_free && !vice_break.blocked &&
         !host.busy() && !host.preview_pending() && dj_schedule.cooldown<=0 &&
         fm::game_audio_custom_heard(600,air_feed))){
         if(host.rewind_line(slot,host.voice(g_cfg.dj_voice)==3)){
@@ -5950,6 +5962,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
     const std::wstring dir = data_root + L"\\gta6-custom-radio";
     g_dir = dir;
     fm::radio_web::setRadioFolder(dir);
+    va_support::start(1);va_support::note(va_support::Event::air);
     if(!g_rewind_scene.signal.start())logf("rewind: scene gate unavailable");
     vice_rewind::load_options(mdir);
     // An older install (GTA6-FM for VISE) used plugins\\gta6-fm: take its settings and music over.
@@ -6449,7 +6462,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
     }
 
     const bool handsetBound=phone_ui.bind(api.get());
-    logf("vice-phone: Vice Air R5.5, player gain guard and YouTube Music startup, handset service %s",handsetBound?"registered":"unavailable");
+    logf("vice-phone: Vice Air R5.5.1, player report support, handset service %s",handsetBound?"registered":"unavailable");
     fm::overlay_bind_vise_hud(api.get());   // VISE 0.5+: the HUD draws in VISE's overlay, not in windows
     fm::overlay_set_frame_hook(&pause_menu_frame);   // the settings page while no script ticks come (#70)
     if (api.register_tick(&on_tick, nullptr, &g_tick) == VISE_OK) {
@@ -6485,7 +6498,7 @@ VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* host)
     fm::overlay_unbind_vise_hud();
     if (g_tick_registered) g_host.unregister_tick(g_tick);
     g_tenet.close();
-    g_rewind_scene.close();
+    g_rewind_scene.close();va_support::stop();
     if(g_break!=BreakState::idle) fm::real_station_break_end();
     music_bubble.feed.stop(vise::game::NativeInvoker(g_host));
     music_bubble.stop();

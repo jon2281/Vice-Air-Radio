@@ -1,8 +1,8 @@
 #include <windows.h>
 #pragma code_page(65001)
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 5,5,0,0
-PRODUCTVERSION 5,5,0,0
+FILEVERSION 5,5,1,0
+PRODUCTVERSION 5,5,1,0
 FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
 FILEFLAGS 0x0L
 FILEOS VOS_NT_WINDOWS32
@@ -14,12 +14,12 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "CompanyName", "jon2281 and contributors"
-   VALUE "FileDescription", "Vice Air Radio R5.5"
-   VALUE "FileVersion", "5.5.0"
+   VALUE "FileDescription", "Vice Air Radio R5.5.1"
+   VALUE "FileVersion", "5.5.1"
    VALUE "InternalName", "radio"
    VALUE "OriginalFilename", "gta6-custom-radio.asi"
    VALUE "ProductName", "Vice Air Radio"
-   VALUE "ProductVersion", "R5.5"
+   VALUE "ProductVersion", "R5.5.1"
    VALUE "Comments", "Based on GTA6-FM by mastersword64 and GTA6 Custom Radio by kunaiss and contributors."
   END
  END

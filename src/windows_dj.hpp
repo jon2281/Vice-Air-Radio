@@ -69,7 +69,7 @@ struct Schedule {
         welcomed=true;cooldown=spacing;return true;
     }
     void leave() { steady=0;first_source=-1;first_id.clear();station = -1; previous.clear(); reaction = false; settled = 0; }
-    Break tick(int source, const std::string& identity, double dt, bool safe, int interval, int spacing, bool atTail=false) {
+    Break tick(int source, const std::string& identity, double dt, bool safe, int interval, int spacing, bool atTail=false, bool voiceReady=true) {
         if (source < 0) { leave(); return Break::none; }
         if (source != station) { leave(); station = source; previous = identity; }
         dt = std::clamp(dt, 0., 0.25);
@@ -80,7 +80,7 @@ struct Schedule {
         if (!identity.empty() && identity != previous) previous = identity;
         if (reaction) {
             reaction = false;
-            if (safe) { cooldown = spacing; return Break::reaction; }
+            if (safe && voiceReady) { cooldown = spacing; return Break::reaction; }
             return Break::none;
         }
         if (!safe || settled < 5.0 || cooldown > 0) return Break::none;
@@ -90,11 +90,13 @@ struct Schedule {
             return Break::bulletin;
         }
         if (!changed) return Break::none;
-        cooldown = spacing;
         if (!atTail && interval > 0 && listening >= 60.0 * interval) {
             listening = 0;
+            cooldown = spacing;
             return Break::bulletin;
         }
+        if (!voiceReady) return Break::none;
+        cooldown = spacing;
         return Break::line;
     }
 };

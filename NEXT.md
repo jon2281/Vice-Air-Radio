@@ -1,18 +1,23 @@
-# Vice Air Radio R5.5 · Testing and roadmap
+# Vice Air Radio R5.5.1 · Testing and roadmap
 
-[Setup](README.md) · [Windows download](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5/Vice-Air-Radio-5.5-Windows-x64.zip) · [Release notes](https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.5) · [Credits](CREDITS.md)
+[Setup](README.md) · [Windows download](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5.1/Vice-Air-Radio-5.5.1-Windows-x64.zip) · [Release notes](https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.5.1) · [Credits](CREDITS.md)
 
-## In R5.5
+## In R5.5.1
 
-One installer includes all 96 DJ Nina recordings, the phone player and the Windows station editor. Nina has three takes for each of 32 cues. The in-car mix is softer outside the vehicle. Player switching, YouTube Music startup and skip volume have been revised.
+**Install on Tequila or Vodka and report a problem from Pause.** Setup installs the reporter with the radio and keeps your settings, favorites and mixes. The 96 DJ Nina recordings remain included.
 
-![Set up DJ Nina in three steps](docs/nina-drafts.svg)
+- Tequila’s main launcher now appears in Setup. Selecting the Native runtime in a standard layout leads to the main VISE folder.
+- The pause menu recognizes the supported VISE 1.2.5 core. Vice Air checks whether the host already provides Quit Game before adding its own exit action.
+- New DJ breaks wait 1.2 seconds after detected dialogue or menu activity. If an eligible rewind seek is skipped, the reporter can distinguish a playback change from too little continuous music.
+- Vice Air Check 1.0.1 in **Tools** recognizes both new releases and earlier supported versions. It is read-only. VISE Manager handles VISE updates.
+
+![First steps](docs/radio-setup.svg)
 
 ## What we checked
 
-- **In game** · Both music players showed a refreshed left-hand card. The phone title and artwork updated under Reminders. YouTube Music started from a queued song after a Spotify switch. Five changes across both players sounded even.
-- **In the ZIP** · 143 setup checks covered new installs, R5.4, the older radio add-on, upgrading from the R5.5 prerelease, keeping personal changes and recovering from interruptions. We replayed 141 of those checks through the extracted installer. All 96 recordings were unchanged from the prerelease.
-- **Offline** · 36 radio tests and 14 compatibility and playback checks. Studio’s writer is optional and can reuse local models. The private experiment that makes new recordings for the next session stays out of this release.
+**How we checked it.** In a Tequila 1.1.0 Native test session with VISE 1.2.5, we opened the pause action and verified a local report from both mods. The public app uses Save ZIP and Copy ZIP for manual sharing. We ran 167 setup checks, 36 radio tests, five menu and compatibility tests and 251 reporter checks. We still welcome fresh-PC feedback.
+
+The local trial used a private inbox to confirm both timelines. The public ZIP includes local save and copy options. Publishing to GitHub requires your choice. We checked the final ZIP in separate installer fixtures, including interrupted installs.
 
 ## Known issues and next tests
 
@@ -25,10 +30,10 @@ One installer includes all 96 DJ Nina recordings, the phone player and the Windo
 
 **Later ideas** · Saved playlists, player-specific likes and opt-in recording for a later drive. These are being explored. New writing stays in the Inbox.
 
-## Test setup
+## Next on the radio
 
-We drove in offline Story Mode with Vodka Continued 1.1.4 Legacy and VISE 1.2.1. The release passed offline checks with VISE 1.2.2. A clean Windows install and more in-game checks are still open.
+- Try cold starts on a clean PC, including Tequila and Vodka in separate folders.
+- Check the in-car volume through the end of a full Weazel News bulletin and a music restart.
+- Try an after-play writing helper that respects the writer switch and keeps new drafts off air until reviewed.
 
-**VISE 1.2.5** · The R5.5 download checks the exact loader file before adding pause menu entries. A separate build recognizes 1.2.5 and passed offline menu checks. We still need to try both menus in game. [Check your files](https://github.com/jon2281/GTA-6-Custom-Radio-Station/blob/vice-air/docs/pause-row.md).
-
-**Optional AI Desk** · We’re trying a lightweight helper to collect a theme while you play and write drafts after exit. We’ll check that it respects the writer switches, leaves manually opened apps alone and keeps new drafts out of rotation until reviewed. The R5.5 writer still needs Studio open.
+[Check the VISE menu](docs/pause-row.md) · [How reporting works](docs/reporting.md)

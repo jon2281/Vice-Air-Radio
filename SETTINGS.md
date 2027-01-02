@@ -1,6 +1,6 @@
 # Custom Radio v1.7.3 settings · upstream reference
 
-The sections below document the earlier Custom Radio release. For Vice Air R5.5, see [First drive](README.md) and the help inside the current pause menu.
+The sections below document the earlier Custom Radio release. For Vice Air R5.5.1, see [First drive](README.md) and the help inside the current pause menu.
 
 Open **Pause → Custom Radio Settings**, then highlight a setting to see what it does and its factory default. Defaults below use the INI representation, not your saved values. The same help stays visible while you edit.
 

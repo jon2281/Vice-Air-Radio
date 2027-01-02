@@ -12,6 +12,7 @@
 #include "menu_shared_pause.hpp"
 #include "menu_vise_route.hpp"
 #include "menu_vise_pause.hpp"
+#include "support_launch.hpp"
 #include "vise_radio_order.hpp"
 #include "mission_options.hpp"
 
@@ -80,6 +81,7 @@ bool enable_direct(DirectHook& h){
 bool ready=false, shared=false, via_vise=false;
 SharedPause companion;
 api15::PausePage official, exit_page, rewind_page;
+va_support::Menu issue_page;
 std::atomic<api15::PausePage*> selected{&official};
 std::atomic<bool> exit_prompt{false};
 // VISE can remember a plugin row after focus moves to a stock destination.
@@ -220,6 +222,7 @@ void shutdown(){
     exit_prompt=false;
     selected=&official;
     cr_set_exit_sidebar(false);
+    issue_page.close();
     rewind_page.stop();
     exit_page.stop();
     official.stop();
@@ -294,11 +297,12 @@ void install(LogFn log,const menu::Actions& actions,const vise_host_api_v1* host
             return;
         }
         if(ordered){
+            issue_page.defer(host,true,va_support::installed());
             // Only the verified hosts support both pass-through and top-level ordering.
             if(!rewind_page.supported(host) || !rewind_page.defer(request_rewind_page,cr_settings_input,true))
                 cr_log("Rewind Settings unavailable; leaving radio and Quit Game unchanged");
-            cr_log(host->abi_minor==11 ? "VISE 1.2.x top-level settings enabled; Quit Game stays with vise-menu"
-                                            : "VISE 1.1.0 top-level settings enabled; Quit Game stays with vise-menu");
+            cr_log(host->abi_minor==11 ? "VISE 1.2.x top-level settings enabled; using host exit settings"
+                                            : "VISE 1.1.0 top-level settings enabled; using host exit settings");
         }else if(actions.request_exit_game){
             if(cr_exit_sidebar_supported() && exit_page.supported(host))
                 exit_page.defer(request_exit_page,cr_settings_input);
@@ -331,6 +335,10 @@ bool service(menu::NativePane& model,const menu::Actions& actions,bool paused,bo
         const auto rewind=rewind_page.register_on_tick(false,true);
         if(rewind==api15::PausePage::Result::added)cr_log("Rewind Settings registered via VISE pause_menu API after radio");
         if(rewind==api15::PausePage::Result::failed)cr_log("Rewind Settings unavailable; leaving radio and Quit Game unchanged");
+        if(issue_page.add()){
+            va_support::note(va_support::Event::radioReady);
+            cr_log("Report an issue registered via VISE, local review only");
+        }else cr_log("Report an issue unavailable, use the local reporter if installed");
         const auto extra=exit_page.register_on_tick(true);
         cr_set_exit_sidebar(extra==api15::PausePage::Result::added);
         if(extra==api15::PausePage::Result::added) cr_log("Exit Game registered with confirmation and focus check");
@@ -338,6 +346,10 @@ bool service(menu::NativePane& model,const menu::Actions& actions,bool paused,bo
     }
     // The pause sidebar couldn't take the Custom Radio Settings row (a runner's own pause menu, issue #93): the
     // native page can't be reached, so the settings panel at the lower left (click or F7) stands in while it lasts.
+    if(const auto stamp=issue_page.take(paused,focused,GetTickCount64())){
+        va_support::note(va_support::Event::report);
+        cr_log(va_support::openReview(stamp)?"Report preview requested locally":"Reporter absent or did not pass version check");
+    }
     if(cr_sidebar_failed() && !cr_active()){
         static bool said=false;
         if(!said){said=true;cr_log("pause sidebar unusable; Custom Radio Settings panel at the lower left (F7)");}

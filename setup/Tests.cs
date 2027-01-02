@@ -1,4 +1,4 @@
-// Vice Air Radio R5.5 · GPL-3.0-or-later
+// Vice Air Radio R5.5.1 · GPL-3.0-or-later
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -171,9 +171,9 @@ static class TestSetup
         Verify(!Directory.GetFiles(dir,"*.pcm",SearchOption.AllDirectories).Any(f => f.StartsWith(Path.Combine(dir,bank,"NinaEncore"),StringComparison.OrdinalIgnoreCase)), "no new takes left behind");
         int count=0;
         string backup=Installer.Apply(payload,dir,(n,total)=>count=n);
-        Verify(!String.IsNullOrEmpty(backup) && count==75,"R5.4 upgrade delta");
+        Verify(!String.IsNullOrEmpty(backup) && count==76,"R5.4 upgrade delta");
         var addedFiles=File.ReadAllLines(Path.Combine(backup,"added.txt"));
-        Verify(addedFiles.Length==69 && addedFiles.Count(n=>n.EndsWith(".pcm"))==68,"68 new recordings");
+        Verify(addedFiles.Length==70 && addedFiles.Count(n=>n.EndsWith(".pcm"))==68,"68 new recordings");
         Verify(addedFiles.Count(n=>n==@"plugins\gta6-custom-radio\tools\Vice Air Sources.exe")==1,"new station editor");
         Verify(File.ReadAllText(Path.Combine(dir,bank,"CREDITS.txt")).Contains("All 96 recordings"),"updated voice credits");
         Verify(File.ReadAllBytes(Path.Combine(previous,bank,"CREDITS.txt")).SequenceEqual(File.ReadAllBytes(Path.Combine(backup,"previous",bank,"CREDITS.txt"))),"original voice credits backed up");
@@ -229,8 +229,10 @@ static class TestSetup
             Verify(File.ReadAllBytes(Path.Combine(bridge,name)).SequenceEqual(File.ReadAllBytes(Path.Combine(dir,name))),"restore "+name);
         int changed=0;
         string backup=Installer.Apply(payload,dir,(n,total)=>changed=n);
-        Verify(changed==14 && !String.IsNullOrEmpty(backup),"11 replacements plus current radio ASI, credits and editor");
-        Verify(File.ReadAllLines(Path.Combine(backup,"added.txt")).Single()==@"plugins\gta6-custom-radio\tools\Vice Air Sources.exe","only new editor, no duplicate audio");
+        Verify(changed==15 && !String.IsNullOrEmpty(backup),"11 replacements plus current radio ASI, credits, editor and reporter");
+        Verify(File.ReadAllLines(Path.Combine(backup,"added.txt")).OrderBy(s=>s,StringComparer.OrdinalIgnoreCase)
+            .SequenceEqual(new[]{@"plugins\gta6-custom-radio\tools\Vice Air Sources.exe",@"plugins\ViceReport.exe"}),
+            "only editor and reporter, no duplicate audio");
         Verify(File.ReadAllBytes(Path.Combine(dir,rev)).SequenceEqual(File.ReadAllBytes(Path.Combine(bridge,rev))),"Rewind untouched");
         foreach(var name in replacements) {
             Verify(File.ReadAllBytes(Path.Combine(backup,"previous",name)).SequenceEqual(File.ReadAllBytes(Path.Combine(bridge,name))),"backup "+name);
@@ -271,7 +273,7 @@ static class TestSetup
                           @"plugins\gta6-custom-radio\dj-r4\CREDITS.txt"};
         int delta=0;
         var backup=Installer.Apply(payload,root,(n,total)=>delta=n);
-        Verify(delta==changes.Length && !String.IsNullOrEmpty(backup),"early release delta");
+        Verify(delta==changes.Length+1 && !String.IsNullOrEmpty(backup),"early release delta");
         foreach(var file in changes){
             Verify(File.ReadAllBytes(Path.Combine(payload,file)).SequenceEqual(File.ReadAllBytes(Path.Combine(root,file))),"new "+file);
             Verify(File.ReadAllBytes(Path.Combine(prior,file)).SequenceEqual(File.ReadAllBytes(Path.Combine(backup,"previous",file))),"old "+file);
@@ -283,11 +285,69 @@ static class TestSetup
         Console.WriteLine("PASS earlier R5.5 to final, all recordings, user data and Rewind preserved");
     }
 
+    static void TestTequila(string payload, string scratch, string previous)
+    {
+        var root=Path.Combine(scratch, "Tequila test");
+        var native=Path.Combine(root,"native");
+        var plug=Path.Combine(root,"plugins");
+        Directory.CreateDirectory(native);
+        Directory.CreateDirectory(plug);
+        const string report=@"plugins\ViceReport.exe";
+        const string radio=@"plugins\gta6-custom-radio.asi";
+        File.WriteAllText(Path.Combine(native,"tequila.exe"),"fixture");
+        Refused(()=>Installer.Apply(payload,native,delegate{}),"above native");
+        foreach(var name in new[]{"tequila-launcher.exe","tequila.exe","vise_core.dll","xinput1_4.dll"})
+            File.WriteAllText(Path.Combine(root,name),"fixture");
+        Verify(Installer.RunnerRoot(native)==root && Installer.RunnerRoot(root)==root,"select VISE root");
+        foreach(var file in new[]{"tequila.exe",@"native\tequila.exe",@"native\tequila-native.exe",report})
+            Verify(Installer.InUse(root,Path.Combine(root,file)),"busy "+file);
+        Verify(!Installer.InUse(root,Path.Combine(root+" other","tequila.exe")) && Installer.InUse(root,null),
+            "separate runner and unresolved process");
+        File.WriteAllText(Path.Combine(root,report),"different helper");
+        Refused(()=>Installer.Apply(payload,root,delegate{}),"different ViceReport.exe");
+        Verify(!File.Exists(Path.Combine(root,radio))&&File.ReadAllText(Path.Combine(root,report))=="different helper","keep unknown reporter");
+        File.Move(Path.Combine(root,report),Path.Combine(root,"other-helper"));
+        int count=0;
+        if (!String.IsNullOrEmpty(previous)) {
+            var files=Directory.GetFiles(previous,"*",SearchOption.AllDirectories);
+            Verify(files.Length==617,"stable R5.5 inventory");
+            foreach(var f in files){
+                var target=Path.Combine(root,f.Substring(previous.Length+1));
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(f,target);
+            }
+        }
+        var personal=new[]{@"plugins\gta6-custom-radio\radio.ini",@"plugins\gta6-custom-radio\vice-air-favorites.tsv",
+            @"plugins\Rewind.asi",@"plugins\Rewind-settings.ini",@"data\player\save.dat"};
+        foreach(var n in personal){
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root,n)));
+            File.WriteAllText(Path.Combine(root,n),"my "+n);
+        }
+        Refused(()=>Installer.Apply(payload,native,(n,total)=>{if(n==total)throw new IOException("simulated interruption");}),"Changes rolled back");
+        Verify(!File.Exists(Path.Combine(root,report)),"rollback also removes new reporter");
+        string backup=Installer.Apply(payload,native,(n,total)=>count=n);
+        Verify(!String.IsNullOrEmpty(backup)&&!Directory.Exists(Path.Combine(native,"plugins")),"no nested plugins");
+        Verify(File.ReadAllBytes(Path.Combine(root,report)).SequenceEqual(File.ReadAllBytes(Path.Combine(payload,report))),"paired helper");
+        if (!String.IsNullOrEmpty(previous)) {
+            Verify(count==2 && File.ReadAllLines(Path.Combine(backup,"added.txt")).Single()==report,"stable R5.5 delta");
+            Verify(File.ReadAllBytes(Path.Combine(backup,"previous",radio)).SequenceEqual(File.ReadAllBytes(Path.Combine(previous,radio))),"R5.5 backup");
+            Verify(Directory.GetFiles(previous,"*.pcm",SearchOption.AllDirectories).All(f =>
+                File.ReadAllBytes(f).SequenceEqual(File.ReadAllBytes(Path.Combine(root,f.Substring(previous.Length+1))))),"same audio");
+        }
+        foreach(var n in personal)Verify(File.ReadAllText(Path.Combine(root,n))=="my "+n,"preserve "+n);
+        Verify(Installer.Apply(payload,root,delegate{})==null,"repeat is a no-op");
+        File.Move(Path.Combine(root,radio),Path.Combine(root,"saved-radio"));
+        count=0;
+        Verify(Installer.Apply(payload,root,(n,total)=>count=n)!=null && count==1,"pre-existing Rewind reporter can stay");
+        Console.WriteLine("PASS Tequila root, Native selection, shared reporter, settings, rollback, repeat. Previous R5.5 fixture: "+(!String.IsNullOrEmpty(previous)));
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
         try {
             Test(args[0], args[1]);
+            TestTequila(args[0],args[1],Environment.GetEnvironmentVariable("VICE_SETUP_TEST_R55"));
             if (args.Length>3) UpgradeFrom54(args[0], args[1], args[3]);
             if (args.Length>4) UpgradeBridge(args[0], args[1], args[3], args[4]);
             if (args.Length>5) UpgradeEarly55(args[0],args[1],args[5]);
@@ -295,7 +355,7 @@ static class TestSetup
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 using (var view = new SetupWindow()) {
-                    view.Controls.OfType<TextBox>().Single().Text = @"D:\Games\Vodka Continued";
+                    view.Controls.OfType<TextBox>().Single().Text = @"D:\Games\Tequila";
                     var box = view.Controls.OfType<Panel>().Single().Controls.OfType<CheckBox>().Single();
                     Verify(box.Checked && box.Enabled, "guest option defaults on");
                     box.Checked = false;

@@ -1,25 +1,20 @@
 # Check the Vice Air pause menu
 
-[**Vice Air Check 1.0 for Windows x64**](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5/ViceAirCheck-1.0.0-portable.zip) · [SHA-256](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5/ViceAirCheck-1.0.0-SHA256SUMS.txt) · [Source and tests](https://github.com/jon2281/GTA-6-Custom-Radio-Station/tree/vice-air/tools/ViceAirCheck) · [Official VISE Manager](https://github.com/letilav0/VISE/releases/latest)
+**Start in the extracted [radio ZIP](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5.1/Vice-Air-Radio-5.5.1-Windows-x64.zip).** Open `Tools\ViceAirCheck.exe`. You can also get [just the checker](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5.1/ViceAirCheck-1.0.1-portable.zip) and [its checksum](https://github.com/jon2281/Vice-Air-Radio/releases/download/r5.5.1/ViceAirCheck-1.0.1-SHA256SUMS.txt).
 
-**To install the radio**, use [Vice Air Radio R5.5](https://github.com/jon2281/Vice-Air-Radio/releases/tag/r5.5). This optional checker helps you decide when to update VISE.
+1. Choose the main Tequila or Vodka folder containing `vise_core.dll` and `plugins`. Check each installation separately.
+2. Check the radio and loader cards. A match describes your installed files. The example below uses the 1.2.5 test setup.
+3. Back up the profile and close the game and launcher before changing VISE. Use [VISE Manager](https://github.com/letilav0/VISE/releases/latest) to update. Run the checker again, then verify the menu in the game.
 
-## Before you update
+![Example of Vice Air R5.5.1 and Vice Rewind 5.3.2 on VISE 1.2.5](../tools/ViceAirCheck/example.png)
 
-1. Extract **ViceAirCheck-1.0.0-portable.zip** outside the game. Open **ViceAirCheck.exe** on Windows x64 with .NET Framework 4.8. The utility is unsigned.
-2. Choose the launcher folder with `vise_core.dll` and `plugins`. To check another copy, choose its folder next.
-3. Read the line below the three cards. A match describes your current radio and VISE core. A newer VISE release may still need a radio update.
+| Radio | Recognized Windows VISE cores |
+| --- | --- |
+| R5.5.1 | 1.1.0, 1.2.0, 1.2.1, 1.2.2, 1.2.5 |
+| R5.5 | 1.1.0, 1.2.0, 1.2.1, 1.2.2 |
 
-![Example showing a matching radio and a later VISE release to review](https://raw.githubusercontent.com/jon2281/GTA-6-Custom-Radio-Station/vice-air/tools/ViceAirCheck/example.png)
+The radio checks the exact core and menu interface. A custom build may display **Other build**. If a menu row is missing, try **F7** for radio settings and **`plugins\ViceReport.exe`** for support. Enable just one radio plug-in in the active profile. On Tequila, keep its own Quit Game.
 
-## If the menu is missing
+**Vice Air Check 1.0.1** runs outside the game. It reads file hashes and the local VISE manifest. It can request the latest VISE version from GitHub. File contents and paths stay local. It never installs an update. The unsigned app uses .NET Framework 4.8 on Windows x64.
 
-The public **R5.5** file recognizes the official Windows VISE cores for **1.1.0, 1.2.0, 1.2.1 and 1.2.2**. The check uses the file itself. On a newer or different build, try **F7** for radio settings. A missing row alone does not mean the plug-in failed to load.
-
-We’re checking **VISE 1.2.5** with a separate build. The public R5.5 ZIP has stayed the same. Check [testing and plans](../NEXT.md) for progress. The checker reports custom versions as **Other build**.
-
-## Installing VISE updates
-
-Back up the profile and close the game and launcher. Use [VISE Manager](https://github.com/letilav0/VISE/releases/latest) to update one copy. Check **Pause → Custom Radio Settings** and, if installed, **Rewind Settings** before updating other copies. Keep the backup until both menus work.
-
-The checker reads four local files and checks GitHub for the latest VISE version when opened or refreshed. It leaves your installation alone. No saves, file hashes or folder names are sent to GitHub. An offline check can still identify the installed files.
+[Setup](../README.md) · [Source](../tools/ViceAirCheck) · [Report an issue](reporting.md)

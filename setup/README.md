@@ -1,12 +1,14 @@
-# Vice Air Setup · R5.5 for Windows x64
+# Vice Air Setup · R5.5.1 for Windows x64
 
-Use this R5.5 ZIP for a fresh install or an upgrade. You need a runner with VISE enabled and `vodka-continued.exe`, `vodka.exe` or `victory.exe` in its folder.
+Use this R5.5.1 ZIP for a fresh install or an upgrade. You need a runner with VISE enabled and `tequila.exe`, `vodka-continued.exe`, `vodka.exe` or `victory.exe` in its folder.
 
 1. Close the game. Extract the whole ZIP to a folder outside your runner.
 2. Open **Vice Air Setup.exe**. Keep the extracted `payload` folder beside it.
-3. Click **Browse…** and pick your runner or launcher. You can also paste the folder path.
+3. Click **Browse…** and pick your runner or launcher. On Tequila, choose **tequila-launcher.exe** at the top level. You can also paste the folder path.
 4. Choose whether to include **DJ Nina**, then click **Install or update**.
 5. Start the game as usual. Choose a player in **Custom Radio** and tune to **Custom** in a car.
+
+**Reports are included.** Setup places `ViceReport.exe` beside the radio. The Rewind 5.3.2 copy is identical. If Setup reports a different helper, close it and keep a backup outside `plugins` before updating. Keep only one matching file per launcher.
 
 ## Choosing DJ Nina
 
@@ -39,7 +41,7 @@ The guest pack lives under `plugins\gta6-custom-radio\dj-r4` in the `FennecLocal
 
 ## Build and test
 
-Use Windows x64 and .NET Framework 4.8. In PowerShell from the root of this repository, set `$folder` to the extracted release folder that contains `payload`, then run the following command. It replaces the setup executable in that folder.
+Use Windows x64 and .NET Framework 4.8. In PowerShell from the `Source` directory in a working copy, set `$folder` to the extracted release folder that contains `payload`, then run the following command. It replaces the setup executable in that folder.
 
 ```powershell
 .\setup\Build.ps1 -PackageRoot $folder -Test
@@ -58,3 +60,5 @@ For the R5.4 upgrade test, use the extracted earlier release as the source for a
 Pass PreviousBridge with PreviousPayload to test the optional 5.2 audio bridge too. Use the NinaRewind, NinaEncore and NinaBonus folders under plugins/gta6-custom-radio/dj-r4 in the 5.2 add-on along with both plug-ins under plugins. The test only changes a temporary copy.
 
 Add -Earlier55 with the payload folder of the R5.5 prerelease to test the upgrade to R5.5. Supply PreviousPayload and PreviousBridge alongside it. This extra test compares the recordings and preserves the radio settings, favorites and existing Rewind files.
+
+Run the setup tests with `-Test -Stable55` followed by the original R5.5 payload directory to test the Tequila upgrade from the last public version. A fixture covers the Native folder, interrupted writes, shared reporter, repeat installation and personal file preservation.

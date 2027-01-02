@@ -377,7 +377,8 @@ void setup_radio_menu() {
     a.nina_change=[](fm::menu::NinaSetting key,bool want,fm::menu::NinaOptions seen){
         return vice_air_desk::Bridge{vice_air_desk::registration()}.change(key,want,seen);
     };
-    if(g_cfg.exit_game_menu) a.request_exit_game=confirmed_window_close;
+    static const bool external_quit=va_support::hostHasExit();
+    if(g_cfg.exit_game_menu && !external_quit) a.request_exit_game=confirmed_window_close;
     else a.request_exit_game={};
     a.load = [](auto &m) {
         volume_saves.flush(GetTickCount64(),true);

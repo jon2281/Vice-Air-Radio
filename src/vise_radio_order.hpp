@@ -24,13 +24,16 @@ inline bool matches_ordered_host(const wchar_t* path, unsigned abi_minor) noexce
     constexpr std::array<UCHAR,32> release122{
         0xa6,0x65,0x15,0x56,0xd2,0x8a,0x47,0xe8,0x85,0xc6,0x46,0xd3,0x9a,0x01,0x26,0xf8,
         0x0b,0xf2,0x6d,0xf4,0x68,0x03,0x0c,0xbd,0x03,0x4b,0x14,0xec,0x56,0xa4,0x55,0xa9};
+    constexpr std::array<UCHAR,32> release125{
+        0xeb,0xc2,0x90,0xb3,0x69,0x71,0xd0,0x10,0x66,0x39,0x91,0x1d,0x39,0x04,0x4f,0x9e,
+        0x47,0x8d,0xde,0xe5,0xd0,0x5d,0x3f,0xf5,0xa4,0x24,0x35,0x3c,0x08,0x4d,0xd8,0x45};
     if (abi_minor!=10 && abi_minor!=11) return false;
     HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_DELETE,nullptr,
                             OPEN_EXISTING,FILE_FLAG_SEQUENTIAL_SCAN,nullptr);
     if(file==INVALID_HANDLE_VALUE)return false;
     LARGE_INTEGER size{};
     const bool sized=GetFileSizeEx(file,&size)!=0;
-    // VISE 1.2.0 through 1.2.2 share ABI 1.11. Use the exact signed release
+    // VISE 1.2.0 through 1.2.2 and 1.2.5 share ABI 1.11. Use the exact signed release
     // and ABI pair. Any other core retains the normal fallback path.
     const std::array<UCHAR,32>* expected=nullptr;
     if (sized && abi_minor==10 && size.QuadPart==4295168) expected=&release110;
@@ -38,6 +41,7 @@ inline bool matches_ordered_host(const wchar_t* path, unsigned abi_minor) noexce
         if (size.QuadPart==4414464) expected=&release120;
         if (size.QuadPart==4449792) expected=&release121;
         if (size.QuadPart==4469248) expected=&release122;
+        if (size.QuadPart==4574208) expected=&release125;
     }
     if(!expected){ CloseHandle(file); return false; }
     const DWORD length=static_cast<DWORD>(size.QuadPart);

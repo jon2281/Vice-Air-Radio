@@ -1,4 +1,4 @@
-// Vice Air Radio R5.5 · GPL-3.0-or-later
+// Vice Air Radio R5.5.1 · GPL-3.0-or-later
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -35,7 +35,7 @@ internal static class Installer
         return existing != null && (existing == current ||
             (PreviousGuest.TryGetValue(name, out previous) && previous == existing));
     }
-    static readonly string[] Runners = { "vodka-continued", "vodka", "victory" };
+    static readonly string[] Runners = { "vodka-continued", "vodka", "victory", "tequila" };
     static readonly StringComparison IgnoreCase = StringComparison.OrdinalIgnoreCase;
 
     sealed class Change
@@ -82,18 +82,50 @@ internal static class Installer
         return root;
     }
 
-    static void Stopped()
+    // A launcher may include a separate Native runtime. Only the VISE root owns the plug-ins.
+    internal static string RunnerRoot(string selected)
     {
-        foreach (string name in Runners)
+        string folder = Folder(selected);
+        if (!Path.GetFileName(folder).Equals("native", IgnoreCase)) return folder;
+        string parent = Path.GetDirectoryName(folder);
+        if (File.Exists(Path.Combine(folder,"tequila.exe")) || File.Exists(Path.Combine(folder,"tequila-native.exe"))) {
+            Require(parent != null && File.Exists(Path.Combine(parent,"tequila-launcher.exe")) &&
+                File.Exists(Path.Combine(parent,"tequila.exe")), "Choose the Tequila launcher folder above native.");
+            return Folder(parent);
+        }
+        return folder;
+    }
+
+    internal static bool InUse(string root, string executable)
+    {
+        if (String.IsNullOrEmpty(executable)) return true;
+        string directory = Path.GetDirectoryName(Path.GetFullPath(executable));
+        return root.Equals(directory,IgnoreCase) || Path.Combine(root,"native").Equals(directory,IgnoreCase) ||
+            Path.Combine(root,"plugins").Equals(directory,IgnoreCase);
+    }
+
+    static void Stopped(string root)
+    {
+        foreach (string name in Runners.Concat(new[]{"tequila-native", "vodka-native", "hustler", "ViceReport"}))
             foreach (var process in Process.GetProcessesByName(name))
-                using (process)
-                    throw new IOException("Save and exit the game before installing. Close " + name + ".exe.");
+                using (process) {
+                    string exe;
+                    try {
+                        if (process.HasExited) continue;
+                        var module = process.MainModule;
+                        exe = module == null ? null : module.FileName;
+                    } catch (InvalidOperationException) {
+                        if (process.HasExited) continue;
+                        throw new IOException("Could not check " + name + ". Close it before starting Setup.");
+                    } catch (System.ComponentModel.Win32Exception) { exe = null; }
+                    if (InUse(root,exe)) throw new IOException("Save your work and close " + name + ".exe before installing.");
+                }
     }
 
     static void CheckRunner(string root)
     {
         Require(Runners.Any(name => File.Exists(Path.Combine(root, name + ".exe"))),
-            "Select the folder containing vodka-continued.exe, vodka.exe or victory.exe.");
+            "Select the main Tequila, Vodka Continued, Vodka or Victory folder with VISE.");
         foreach (string dll in new[] { "vise_core.dll", "xinput1_4.dll" }) {
             string file = Path.Combine(root, dll);
             Plain(file);
@@ -149,6 +181,9 @@ internal static class Installer
                 Require(File.Exists(file) && Digest(file) == row[1],
                     "A file is missing or changed. Extract the complete ZIP again.\n" + name);
                 string before = File.Exists(to) ? Digest(to) : null;
+                if (name.Equals(@"plugins\ViceReport.exe", IgnoreCase))
+                    Require(before == null || before == row[1],
+                        "A different ViceReport.exe is installed. Keep a backup and move that file outside plugins before updating.");
                 if (IsGuest(name)) {
                     if (!installGuest) {
                         // Only park our own recordings. A user edit or custom take
@@ -209,11 +244,11 @@ internal static class Installer
 
     internal static string Apply(string sourcePath, string runnerPath, Action<int,int> progress, bool installGuest = true)
     {
-        string source = Folder(sourcePath), root = Folder(runnerPath);
+        string source = Folder(sourcePath), root = RunnerRoot(runnerPath);
         Require(!(root + "\\").StartsWith(source + "\\", IgnoreCase) &&
                 !(source + "\\").StartsWith(root + "\\", IgnoreCase),
             "Extract the ZIP to a separate folder outside the runner.");
-        Stopped();
+        Stopped(root);
         CheckRunner(root);
         // Write the executable plugin last, after its content is in place.
         var changes = Inventory(source, root, installGuest).OrderBy(c => c.Name == Radio).ToList();
@@ -230,11 +265,11 @@ internal static class Installer
             "Keep any settings and music you want to save. Copy the contents of previous, if present, " +
             "into the runner folder. The previous folder also contains any guest recordings listed in parked.txt. " +
             "Leave pending files alone. They are temporary staging copies.");
-        Stopped();
+        Stopped(root);
         var written = new Stack<Change>();
         try {
             foreach (var item in changes) {
-                if (written.Count % 25 == 0 || item.Name == Radio) Stopped();
+                if (written.Count % 25 == 0 || item.Name == Radio) Stopped(root);
                 Plain(item.Destination);
                 if (item.Park) {
                     Plain(item.Backup);

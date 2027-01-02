@@ -25,3 +25,7 @@ The modified radio code is GPL-3.0-or-later. Keep the notices and the correspond
 DJ Nina is an original fictional presenter. Sound and [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) were used to produce her recordings. Other studio voices use [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). See the [voice credits](Source/Studio-CREDITS.txt), [recording inventory](Source/Voice-inventory.csv) and [optional Studio source](Studio/README.md). Development used OpenAI Codex.
 
 [Wilnox23](https://github.com/Wilnox23/Tenet-VI) created Tenet-VI, the basis of the optional [Vice Rewind integration](https://github.com/jon2281/Vice-Rewind-Source). The radio works independently. No endorsement by Rockstar Games, Take-Two Interactive or the original authors is implied.
+
+## R5.5.1 update
+
+Changes by jon2281, January 2027. Setup, VISE 1.2.5 menu support, host timing, Vice Air Check and the shared Windows report utility. AI tools assisted with code, documentation and diagrams. The example reports contain made-up data.

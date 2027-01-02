@@ -1,4 +1,4 @@
-// Vice Air Radio R5.5 · GPL-3.0-or-later
+// Vice Air Radio R5.5.1 · GPL-3.0-or-later
 using System;
 using System.Drawing;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Vice Air Setup")]
-[assembly: AssemblyVersion("5.5.0.0")]
+[assembly: AssemblyVersion("5.5.1.0")]
 internal sealed class SetupWindow : Form
 {
     readonly TextBox directory = new TextBox();
@@ -52,10 +52,10 @@ internal sealed class SetupWindow : Form
         AutoScaleDimensions = new SizeF(96, 96);
         var mint = Color.FromArgb(85, 240, 221);
         var pale = Color.FromArgb(203, 218, 237);
-        LabelAt("WINDOWS   /   R5.5", mint, 10, 19, 23);
+        LabelAt("WINDOWS   /   R5.5.1", mint, 10, 19, 23);
         LabelAt("Vice Air Radio", Color.White, 23, 42, 46);
-        LabelAt("Phone player   ·   DJ Nina   ·   After Hours   ·   Rewind support", pale, 10, 92, 25);
-        LabelAt("Choose the runner folder with VISE installed", Color.White, 11, 142, 27);
+        LabelAt("Phone player   ·   DJ Nina   ·   Pause menu reports", pale, 10, 92, 25);
+        LabelAt("Choose your Tequila or Vodka folder with VISE", Color.White, 11, 142, 27);
         directory.SetBounds(27, 179, 438, 29);
         directory.AccessibleName = "Runner folder";
         Controls.Add(directory);
@@ -63,11 +63,12 @@ internal sealed class SetupWindow : Form
         browse.Click += delegate {
             using (var picker = new OpenFileDialog {
                 Title = "Choose your runner or launcher",
-                Filter = "Runner or launcher|vodka-continued.exe;vodka.exe;victory.exe;vodka-continued-launcher.exe;vodka-launcher.exe",
+                Filter = "Runner or launcher|tequila-launcher.exe;tequila.exe;vodka-continued.exe;vodka.exe;victory.exe;vodka-continued-launcher.exe;vodka-launcher.exe",
                 CheckFileExists = true
             }) {
                 if (picker.ShowDialog(this) == DialogResult.OK)
-                    directory.Text = Path.GetDirectoryName(picker.FileName);
+                    try { directory.Text = Installer.RunnerRoot(Path.GetDirectoryName(picker.FileName)); }
+                    catch (Exception ex) { directory.Text = ""; status.Text = ex.Message; }
             }
         };
         var card = new Panel { BackColor = Color.FromArgb(28, 42, 64) };
